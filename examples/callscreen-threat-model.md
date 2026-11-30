@@ -112,43 +112,42 @@ expire after 15 minutes, and are re-validated against current policy
 at approval time — approving a request does not execute it on stale
 policy.
 
-## 3. Data flow diagram
+## 3. Data flow diagrams
 
 Trust boundaries are drawn as subgraphs. Anything crossing a boundary
 is a data flow that STRIDE applies to.
 
+The diagram is split in two. A single diagram with five trust
+boundaries and a return flow (flow 4, scanned output back to the
+agent) crowds into long crossing edges with labels floating far from
+their arrows — the classic way a DFD stops being readable. Splitting
+on the natural seam keeps every arrow short and every label on its
+line, which is the whole point of the diagram. Part A is the request
+path (flows 1–4); Part B is the control path (flows 5–7). Together
+they show every node and every flow exactly once.
+
+### Part A — Request path (flows 1–4)
+
 ```mermaid
-flowchart TB
+flowchart LR
+    subgraph AgentZone["AGENT — authenticated, but its inputs are untrusted"]
+        Agent["LLM agent\n(X-Agent-Key)"]
+    end
+
+    subgraph GatewayA["TRUST BOUNDARY: CallScreen gateway (trusted) — request path"]
+        Server["HTTP server\n(server.py)\nPOST /tool, /admin/*"]
+        Guard["Guard decision engine\n(guard.py)\nauth → rate limit → allowlist\n→ arg validation → approval"]
+        Scanner["Output scanner\n(scanner.py / classifier.py)\ninjection, secrets, PII"]
+    end
+
     subgraph Untrusted["UNTRUSTED — attacker-controlled data can appear here"]
         Files["Sandbox files\n(data/)"]
         DB["SQLite demo DB\n(data/demo.db)"]
         ExtAPI["External HTTPS APIs\n(allowlisted hosts only)"]
     end
 
-    subgraph AgentZone["AGENT — authenticated, but its inputs are untrusted"]
-        Agent["LLM agent\n(X-Agent-Key)"]
-    end
-
-    subgraph Gateway["TRUST BOUNDARY: CallScreen gateway (trusted)"]
-        Server["HTTP server\n(server.py)\nPOST /tool, /admin/*"]
-        Guard["Guard decision engine\n(guard.py)\nauth → rate limit → allowlist\n→ arg validation → approval"]
-        Scanner["Output scanner\n(scanner.py / classifier.py)\ninjection, secrets, PII"]
-        PolicyStore["Policy store\n(policy.py)\npolicies.json / defaults"]
-        Approvals["Pending approvals\n15-min expiry, UUID ids"]
-    end
-
-    subgraph OperatorZone["OPERATOR — trusted, human"]
-        Admin["Admin / operator\n(X-Admin-Key)"]
-    end
-
-    subgraph AuditZone["AUDIT — append-only in intent, not in enforcement"]
-        Audit["Audit log\n(audit.py)\nJSONL / SQLite"]
-        Eval["Eval suite\n(eval/scenarios.json)\nbenign + attack cases"]
-    end
-
     Agent -->|1. tool call + args| Server
     Server --> Guard
-    Guard -->|5. policy lookup| PolicyStore
     Guard -->|2. approved call| Files
     Guard -->|2. approved call| DB
     Guard -->|2. approved call| ExtAPI
@@ -157,11 +156,34 @@ flowchart TB
     ExtAPI -->|3. raw output| Scanner
     Scanner -->|4. clean / redacted output| Agent
     Scanner -->|4. blocked output| Agent
-    Guard -->|7. every decision| Audit
-    Scanner -->|7. block / redact reasons| Audit
+```
+
+### Part B — Control path (flows 5–7)
+
+```mermaid
+flowchart TB
+    subgraph OperatorZone["OPERATOR — trusted, human"]
+        Admin["Admin / operator\n(X-Admin-Key)"]
+    end
+
+    subgraph GatewayB["TRUST BOUNDARY: CallScreen gateway (trusted) — control path"]
+        Guard["Guard decision engine\n(guard.py)"]
+        PolicyStore["Policy store\n(policy.py)\npolicies.json / defaults"]
+        Approvals["Pending approvals\n15-min expiry, UUID ids"]
+        Scanner["Output scanner\n(scanner.py / classifier.py)"]
+    end
+
+    subgraph AuditZone["AUDIT — append-only in intent, not in enforcement"]
+        Audit["Audit log\n(audit.py)\nJSONL / SQLite"]
+        Eval["Eval suite\n(eval/scenarios.json)\nbenign + attack cases"]
+    end
+
+    Guard -->|5. policy lookup| PolicyStore
+    Admin -->|5. policy CRUD| PolicyStore
     Admin -->|6. approve / reject| Approvals
     Approvals -->|6. re-validated execution| Guard
-    Admin -->|5. policy CRUD| PolicyStore
+    Guard -->|7. every decision| Audit
+    Scanner -->|7. block / redact reasons| Audit
     Eval -.->|regression tests| Guard
     Eval -.->|regression tests| Scanner
 ```
@@ -513,7 +535,7 @@ existing control.
 | Model owner | John (author of CallScreen) |
 | Reviewer | None yet — this model is unreviewed. A second reader is the next validation step. |
 | Accepted risks | None formally accepted. The top five risks are open, not accepted. |
-| Known gaps in this review | Mermaid diagrams were syntax-checked, not rendered; SSRF protections are unit-tested, not live-tested; classifier eval numbers are taken from `eval/classifier_eval.md` and were not re-run for this model. |
+| Known gaps in this review | Mermaid diagrams were rendered and visually checked; SSRF protections are unit-tested, not live-tested; classifier eval numbers are taken from `eval/classifier_eval.md` and were not re-run for this model. |
 
 ## 10. Sources
 

@@ -10,25 +10,30 @@ work, not the system.
 ## 1. Data flow diagram
 
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph Internet["UNTRUSTED — internet"]
         Visitor["Anyone with a link"]
         Attacker["Attacker"]
     end
 
     subgraph Users["USERS — authenticated"]
-        Owner["File owner\n(session cookie)"]
+        Owner["File owner
+(session cookie)"]
     end
 
     subgraph Service["TRUST BOUNDARY: File-sharing service (trusted)"]
-        Web["Web server\nupload / download / share"]
+        Web["Web server
+upload / download / share"]
         Auth["Session auth"]
-        Links["Share-link store\n(random token → file)"]
+        Links["Share-link store
+(random token → file)"]
     end
 
     subgraph Storage["DATA — trusted host, untrusted content"]
-        DB["Database\n(users, files, links)"]
-        Files["File store\n(uploaded files)"]
+        DB["Database
+(users, files, links)"]
+        Files["File store
+(uploaded files)"]
     end
 
     Owner -->|1. upload file| Web

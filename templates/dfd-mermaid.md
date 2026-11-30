@@ -14,11 +14,7 @@ subgraph edge is a place STRIDE applies.
 | Date | |
 
 ```mermaid
-flowchart TB
-    subgraph Untrusted["UNTRUSTED — attacker-controlled data can appear here"]
-        Ext["External service / data source"]
-    end
-
+flowchart LR
     subgraph ClientZone["CLIENT — authenticated, but its inputs are untrusted"]
         User["User / agent"]
     end
@@ -27,6 +23,10 @@ flowchart TB
         API["API / gateway"]
         Logic["Business logic"]
         Store["Policy / config store"]
+    end
+
+    subgraph Untrusted["UNTRUSTED — attacker-controlled data can appear here"]
+        Ext["External service / data source"]
     end
 
     subgraph OperatorZone["OPERATOR — trusted, human"]
