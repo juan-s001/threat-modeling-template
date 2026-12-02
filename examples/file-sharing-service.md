@@ -1,7 +1,7 @@
 # Worked Example: A Personal File-Sharing Service
 
 A complete mini threat model, worked end to end, for a system that
-is deliberately *not* CallScreen and not any real employer's system:
+is deliberately *not* Doorkeeper and not any real employer's system:
 a small web service where a signed-in user uploads a file, gets a
 share link, and anyone with the link can download the file. One
 server, one database, one file store. The point is the shape of the

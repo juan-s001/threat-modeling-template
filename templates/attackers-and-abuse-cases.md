@@ -40,7 +40,7 @@ Write one per top threat. It forces the same discipline as a STRIDE
 row — attacker, path, asset — in a sentence a non-security reader
 can follow.
 
-> The three abuse cases below are examples from the CallScreen worked example ([examples/callscreen-threat-model.md](../examples/callscreen-threat-model.md)), included to show the shape. Replace them with your own system's abuse cases — do not keep CallScreen's scenarios in a model of a different system.
+> The three abuse cases below are examples from the Doorkeeper worked example ([examples/doorkeeper-threat-model.md](../examples/doorkeeper-threat-model.md)), included to show the shape. Replace them with your own system's abuse cases — do not keep Doorkeeper's scenarios in a model of a different system.
 
 | ID | Abuse case | STRIDE ref |
 |----|-----------|------------|

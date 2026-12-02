@@ -3,7 +3,7 @@
 A small, reusable threat-modeling template. No dependencies, no account,
 no framework to install — a method, blank templates, a risk-rating
 guide, and a worked example. It is the method used for the companion
-[CallScreen threat model](../examples/callscreen-threat-model.md), generalised so
+[Doorkeeper threat model](../examples/doorkeeper-threat-model.md), generalised so
 it works on any system.
 
 Use it when you are asked, in an interview or a design review, to
@@ -231,7 +231,7 @@ until it is answered.
 | `guides/review-and-validation.md` | Question 4: validation checklist, verification methods, sign-off, freshness |
 | `guides/llm-agent-checklist.md` | Checklist specific to LLM-agent systems |
 | `examples/file-sharing-service.md` | A complete mini threat model of a generic system, worked end to end |
-| `examples/callscreen-threat-model.md` | A full threat model of a real project, worked end to end |
+| `examples/doorkeeper-threat-model.md` | A full threat model of a real project, worked end to end |
 | `templates/dfd-mermaid.md` | Blank DFD template (Mermaid) |
 | `templates/stride-table.md` | Blank STRIDE table template |
 | `templates/attackers-and-abuse-cases.md` | Attacker personas and abuse-case template |

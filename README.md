@@ -67,7 +67,7 @@ The full method, with rules that keep the table useful, is in
 | `templates/attackers-and-abuse-cases.md` | Attacker personas and abuse-case template |
 | `templates/risk-register.md` | Blank risk register — tracking threats after the model is done |
 | `examples/file-sharing-service.md` | A complete mini threat model of a generic system, worked end to end |
-| `examples/callscreen-threat-model.md` | A full threat model of a real project — CallScreen, a policy gateway for AI agent tool use |
+| `examples/doorkeeper-threat-model.md` | A full threat model of a real project — Doorkeeper, a policy gateway for AI agent tool use |
 
 ## Worked examples
 
@@ -75,11 +75,11 @@ Start with [`examples/file-sharing-service.md`](examples/file-sharing-service.md
 if you are short on time: one page of diagram, one STRIDE table, one
 ranked list. Copy its shape, not its threats.
 
-Then read [`examples/callscreen-threat-model.md`](examples/callscreen-threat-model.md):
+Then read [`examples/doorkeeper-threat-model.md`](examples/doorkeeper-threat-model.md):
 a real system, modelled from its code — 29 STRIDE threats, ranked top
 risks, 9 proposed mitigations, and a "what I got wrong the first time"
-section with 7 corrections. CallScreen itself is at
-[github.com/Juan-Smith000/CallScreen](https://github.com/Juan-Smith000/CallScreen).
+section with 7 corrections. Doorkeeper itself is at
+[github.com/juan-s001/Doorkeeper](https://github.com/juan-s001/Doorkeeper).
 
 ## How to use it
 
