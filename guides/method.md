@@ -1,21 +1,12 @@
 # The Method
 
-A small, reusable threat-modeling template. No dependencies, no account,
-no framework to install — a method, blank templates, a risk-rating
-guide, and a worked example. It is the method used for the companion
-[Doorkeeper threat model](../examples/doorkeeper-threat-model.md), generalised so
-it works on any system.
+A reusable threat-modeling template with no external dependencies: a method, blank templates, a risk-rating guide, and a worked example. It generalizes the method used in the companion [Doorkeeper threat model](../examples/doorkeeper-threat-model.md) so it can be applied to any system.
 
-Use it when you are asked, in an interview or a design review, to
-"threat model this system" — and you have thirty minutes, a whiteboard,
-and no prior notes.
+Use it during design reviews when you need a structured threat model in thirty minutes without prior notes.
 
 ## The frame: Shostack's Four Questions
 
-Every threat-modeling method in use — Microsoft's SDL, OWASP's
-cheat sheet, Google's threat-modeling practice, the Threat Modeling
-Manifesto — organises itself around the same four questions, from
-Adam Shostack's *Threat Modeling: Designing for Security*:
+Most threat-modeling methods — Microsoft's SDL, OWASP's cheat sheet, Google's threat-modeling practice, and the Threat Modeling Manifesto — organize around the same four questions from Adam Shostack's *Threat Modeling: Designing for Security*:
 
 1. **What are we working on?** — Draw the system.
 2. **What can go wrong?** — Enumerate threats against that drawing.
@@ -35,14 +26,14 @@ question 2, not substitutes for the questions themselves.
 ## Step 0 — Scope (before you draw)
 
 Google's threat-modeling team starts here, and it is the step most
-small models skip: decide what you are modelling, and what you are
+small models skip: decide what you are modeling, and what you are
 *not*. Too large a scope and the exercise drags on without yielding
 results; too small and it does not cover enough to matter.
 
 Write down, in the model's header:
 
 - **System and version** — what, and which version of it.
-- **Proactive or retrospective** — are you modelling a design
+- **Proactive or retrospective** — are you modeling a design
   (the ideal time, before it is built) or an existing system (to
   find its weaknesses)? The method is the same; the honesty about
   what is already built is different.
@@ -207,12 +198,10 @@ linked to the threat — not a paragraph in a document.
 ## Step 5 — Write down what you got wrong (10%)
 
 After a second pass, write a short section on the first-pass
-judgements that did not survive: the control you overrated, the
-threat you ranked too low, the assumption that turned out false.
-This is the section interviewers remember. Anyone can list threats;
-showing that you re-examined your own model is evidence of
-judgement, and judgement is what threat modeling is actually
-testing.
+judgments that did not survive: the control you overrated, the
+threat you ranked too low, or the assumption that turned out false.
+Re-examining the initial model catches blind spots that a first-pass
+threat list misses.
 
 Then run the validation checklist in
 [`review-and-validation.md`](review-and-validation.md) — DFD
@@ -227,7 +216,7 @@ until it is answered.
 |------|-----------|
 | `guides/method.md` | This file — the method |
 | `guides/risk-rating-guide.md` | Impact × likelihood definitions and the risk matrix |
-| `guides/data-classification.md` | Data classes, authorised locations, CIA objectives (NIST SP 800-154) |
+| `guides/data-classification.md` | Data classes, authorized locations, CIA objectives (NIST SP 800-154) |
 | `guides/review-and-validation.md` | Question 4: validation checklist, verification methods, sign-off, freshness |
 | `guides/llm-agent-checklist.md` | Checklist specific to LLM-agent systems |
 | `examples/file-sharing-service.md` | A complete mini threat model of a generic system, worked end to end |
