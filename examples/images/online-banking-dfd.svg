@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 600" width="1240" height="600" role="img" aria-label="Online Banking &amp; Funds Transfer Service — Data Flow Diagram">
+<defs>
+  <filter id="shadow" x="-6%" y="-6%" width="112%" height="118%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#0F172A" flood-opacity="0.08"/>
+  </filter>
+  <marker id="arrow-slate" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#334155"/>
+  </marker>
+  <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#DC2626"/>
+  </marker>
+  <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#059669"/>
+  </marker>
+  <marker id="arrow-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#7C3AED"/>
+  </marker>
+  <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#0284C7"/>
+  </marker>
+  <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#D97706"/>
+  </marker>
+</defs>
+<rect x="0" y="0" width="1240" height="600" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"/>
+<rect x="0" y="0" width="1240" height="64" rx="12" fill="#F8FAFC"/>
+<rect x="0" y="52" width="1240" height="12" fill="#F8FAFC"/>
+<line x1="0" y1="64" x2="1240" y2="64" stroke="#E2E8F0" stroke-width="1"/>
+<text x="24" y="30" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" font-weight="700" fill="#0F172A">Online Banking &amp; Funds Transfer Service — Data Flow Diagram</text>
+<text x="24" y="50" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="400" fill="#475569">Customer &amp; back-office money movement, real-time fraud scoring, double-entry ledger, and payment rails (flows 1–9)</text>
+<g transform="translate(865, 18)">
+<rect x="0" y="5" width="22" height="14" rx="3" fill="#ECFDF5" stroke="#059669" stroke-width="1.5" stroke-dasharray="4 2"/>
+<text x="28" y="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#475569">Trust boundary</text>
+<rect x="120" y="5" width="18" height="14" rx="3" fill="#FFFFFF" stroke="#334155" stroke-width="1.2"/>
+<text x="144" y="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#475569">Process</text>
+<path d="M 200 7 C 200 4 218 4 218 7 L 218 17 C 218 20 200 20 200 17 Z" fill="#FFFFFF" stroke="#4F46E5" stroke-width="1.2"/>
+<ellipse cx="209" cy="7" rx="9" ry="2.5" fill="#EEF2FF" stroke="#4F46E5" stroke-width="1.2"/>
+<text x="224" y="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#475569">Data store</text>
+<circle cx="298" cy="12" r="8" fill="#0F172A"/>
+<text x="298" y="16" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">1</text>
+<text x="312" y="16" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" fill="#475569">Data flow</text>
+</g>
+<rect x="24" y="96" width="216" height="250" rx="10" fill="#FFF1F2" stroke="#E11D48" stroke-width="1.75" stroke-dasharray="6 4"/>
+<rect x="36" y="85" width="178" height="22" rx="11" fill="#BE123C"/>
+<text x="46" y="100" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.3" fill="#FFFFFF">UNTRUSTED — INTERNET</text>
+<rect x="24" y="386" width="216" height="184" rx="10" fill="#F0F9FF" stroke="#0284C7" stroke-width="1.75" stroke-dasharray="6 4"/>
+<rect x="36" y="375" width="224" height="22" rx="11" fill="#0369A1"/>
+<text x="46" y="390" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.3" fill="#FFFFFF">INTERNAL — BACK-OFFICE OPS</text>
+<rect x="316" y="96" width="232" height="474" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.75" stroke-dasharray="6 4"/>
+<rect x="328" y="85" width="231" height="22" rx="11" fill="#047857"/>
+<text x="338" y="100" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.3" fill="#FFFFFF">TRUST BOUNDARY: EDGE &amp; AUTH</text>
+<rect x="600" y="96" width="260" height="474" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.75" stroke-dasharray="6 4"/>
+<rect x="612" y="85" width="239" height="22" rx="11" fill="#047857"/>
+<text x="622" y="100" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.3" fill="#FFFFFF">TRUST BOUNDARY: CORE BANKING</text>
+<rect x="924" y="96" width="292" height="270" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.75" stroke-dasharray="6 4"/>
+<rect x="936" y="85" width="201" height="22" rx="11" fill="#B45309"/>
+<text x="946" y="100" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.3" fill="#FFFFFF">RESTRICTED DATA &amp; AUDIT</text>
+<rect x="924" y="402" width="292" height="168" rx="10" fill="#F8FAFC" stroke="#64748B" stroke-width="1.75" stroke-dasharray="6 4"/>
+<rect x="936" y="391" width="208" height="22" rx="11" fill="#334155"/>
+<text x="946" y="406" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" letter-spacing="0.3" fill="#FFFFFF">EXTERNAL — PAYMENT RAILS</text>
+<rect x="42" y="128" width="180" height="86" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="42" y="128" width="5" height="86" rx="2" fill="#0284C7"/>
+<text x="132.0" y="160.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Customer</text>
+<text x="132.0" y="176.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Web / Mobile banking</text>
+<text x="132.0" y="191.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Balance &amp; transfers</text>
+<rect x="42" y="240" width="180" height="88" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="42" y="240" width="5" height="88" rx="2" fill="#E11D48"/>
+<text x="132.0" y="273.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">External Attacker</text>
+<text x="132.0" y="289.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Credential stuffing,</text>
+<text x="132.0" y="304.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">MitB / session hijack</text>
+<rect x="42" y="434" width="180" height="96" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="42" y="434" width="5" height="96" rx="2" fill="#0284C7"/>
+<text x="132.0" y="471.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Ops / Wire Officer</text>
+<text x="132.0" y="487.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Dual-control console</text>
+<text x="132.0" y="502.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">High-value overrides</text>
+<rect x="336" y="148" width="192" height="96" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+<rect x="336" y="148" width="192" height="4" rx="2" fill="#059669"/>
+<text x="432.0" y="185.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">API Gateway &amp; WAF</text>
+<text x="432.0" y="201.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">TLS 1.3, rate limits,</text>
+<text x="432.0" y="216.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">JWT validation</text>
+<rect x="336" y="326" width="192" height="96" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+<rect x="336" y="326" width="192" height="4" rx="2" fill="#059669"/>
+<text x="432.0" y="363.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Auth &amp; Step-Up MFA</text>
+<text x="432.0" y="379.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Passkey / FIDO2 / push</text>
+<text x="432.0" y="394.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">WYSIWYS tx signing</text>
+<rect x="620" y="148" width="220" height="108" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+<rect x="620" y="148" width="220" height="4" rx="2" fill="#059669"/>
+<text x="730.0" y="191.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Funds Transfer Service</text>
+<text x="730.0" y="207.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Idempotency, limits,</text>
+<text x="730.0" y="222.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">ownership &amp; routing</text>
+<rect x="620" y="344" width="220" height="100" rx="8" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.3" filter="url(#shadow)"/>
+<rect x="620" y="344" width="220" height="4" rx="2" fill="#059669"/>
+<text x="730.0" y="383.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Real-Time Fraud Engine</text>
+<text x="730.0" y="399.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Velocity, device risk,</text>
+<text x="730.0" y="414.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">new-payee mule graph</text>
+<rect x="944" y="128" width="252" height="94" rx="8" fill="#FFFFFF" stroke="#D97706" stroke-width="1.5" filter="url(#shadow)"/>
+<line x1="944" y1="135" x2="1196" y2="135" stroke="#D97706" stroke-width="1.2" opacity="0.5"/>
+<path d="M 1176 144 L 1176 154 C 1176 157 1188 157 1188 154 L 1188 144" fill="none" stroke="#D97706" stroke-width="1.2"/>
+<ellipse cx="1182" cy="144" rx="6" ry="2.2" fill="#FFFFFF" stroke="#D97706" stroke-width="1.2"/>
+<text x="1070.0" y="164.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Core Ledger DB</text>
+<text x="1070.0" y="180.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Double-entry accounts</text>
+<text x="1070.0" y="195.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Row locks &amp; idempotency</text>
+<rect x="944" y="248" width="252" height="96" rx="8" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.5" filter="url(#shadow)"/>
+<line x1="944" y1="255" x2="1196" y2="255" stroke="#7C3AED" stroke-width="1.2" opacity="0.5"/>
+<path d="M 1176 264 L 1176 274 C 1176 277 1188 277 1188 274 L 1188 264" fill="none" stroke="#7C3AED" stroke-width="1.2"/>
+<ellipse cx="1182" cy="264" rx="6" ry="2.2" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1.2"/>
+<text x="1070.0" y="285.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Immutable Financial Audit</text>
+<text x="1070.0" y="301.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">WORM log + SIEM</text>
+<text x="1070.0" y="316.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">Reg E / wire receipts</text>
+<rect x="944" y="444" width="252" height="98" rx="4" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.5" filter="url(#shadow)"/>
+<rect x="944" y="444" width="5" height="98" rx="2" fill="#475569"/>
+<text x="1070.0" y="482.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Clearing / Payment Rails</text>
+<text x="1070.0" y="498.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">ACH / Fedwire / Instant</text>
+<text x="1070.0" y="513.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="400" fill="#475569">(mTLS + signed ISO 20022)</text>
+<path d="M 222 172 L 336 172" fill="none" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+<rect x="210.0" y="142.0" width="138.0" height="20" rx="10" fill="#FFFFFF" stroke="#0284C7" stroke-width="1" opacity="0.96"/>
+<circle cx="226.0" cy="152.0" r="8" fill="#0284C7"/>
+<text x="226.0" y="155.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">1</text>
+<text x="238.0" y="155.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">login / transfer</text>
+<path d="M 222 282 L 278 282 L 278 214 L 336 214" fill="none" stroke="#DC2626" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow-red)"/>
+<rect x="221.0" y="242.0" width="114.0" height="20" rx="10" fill="#FFFFFF" stroke="#DC2626" stroke-width="1" opacity="0.96"/>
+<circle cx="237.0" cy="252.0" r="8" fill="#DC2626"/>
+<text x="237.0" y="255.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">8</text>
+<text x="249.0" y="255.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">ATO / hijack</text>
+<path d="M 432 244 L 432 326" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+<rect x="378.0" y="275.0" width="108.0" height="20" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1" opacity="0.96"/>
+<circle cx="394.0" cy="285.0" r="8" fill="#334155"/>
+<text x="394.0" y="288.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">2</text>
+<text x="406.0" y="288.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">step-up MFA</text>
+<path d="M 528 192 L 620 192" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<path d="M 730 256 L 730 344" fill="none" stroke="#D97706" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+<rect x="679.0" y="290.0" width="102.0" height="20" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1" opacity="0.96"/>
+<circle cx="695.0" cy="300.0" r="8" fill="#D97706"/>
+<text x="695.0" y="303.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">3</text>
+<text x="707.0" y="303.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">risk score</text>
+<path d="M 222 484 L 576 484 L 576 226 L 620 226" fill="none" stroke="#0284C7" stroke-width="1.8" marker-end="url(#arrow-blue)"/>
+<rect x="319.0" y="474.0" width="186.0" height="20" rx="10" fill="#FFFFFF" stroke="#0284C7" stroke-width="1" opacity="0.96"/>
+<circle cx="335.0" cy="484.0" r="8" fill="#0284C7"/>
+<text x="335.0" y="487.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">9</text>
+<text x="347.0" y="487.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">wire approval / override</text>
+<path d="M 840 174 L 944 174" fill="none" stroke="#D97706" stroke-width="1.8" marker-end="url(#arrow-amber)"/>
+<rect x="835.0" y="140.0" width="114.0" height="20" rx="10" fill="#FFFFFF" stroke="#D97706" stroke-width="1" opacity="0.96"/>
+<circle cx="851.0" cy="150.0" r="8" fill="#D97706"/>
+<text x="851.0" y="153.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">4</text>
+<text x="863.0" y="153.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">debit/credit</text>
+<path d="M 840 210 L 888 210 L 888 296 L 944 296" fill="none" stroke="#7C3AED" stroke-width="1.8" marker-end="url(#arrow-purple)"/>
+<rect x="838.0" y="254.0" width="108.0" height="20" rx="10" fill="#FFFFFF" stroke="#7C3AED" stroke-width="1" opacity="0.96"/>
+<circle cx="854.0" cy="264.0" r="8" fill="#7C3AED"/>
+<text x="854.0" y="267.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">7</text>
+<text x="866.0" y="267.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">audit event</text>
+<path d="M 840 236 L 870 236 L 870 474 L 944 474" fill="none" stroke="#059669" stroke-width="1.8" marker-end="url(#arrow-green)"/>
+<rect x="829.0" y="434.0" width="126.0" height="20" rx="10" fill="#FFFFFF" stroke="#059669" stroke-width="1" opacity="0.96"/>
+<circle cx="845.0" cy="444.0" r="8" fill="#059669"/>
+<text x="845.0" y="447.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">5</text>
+<text x="857.0" y="447.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">signed payment</text>
+<path d="M 944 514 L 848 514 L 848 246 L 840 246" fill="none" stroke="#334155" stroke-width="1.8" marker-end="url(#arrow-slate)"/>
+<rect x="814.0" y="530.0" width="156.0" height="20" rx="10" fill="#FFFFFF" stroke="#334155" stroke-width="1" opacity="0.96"/>
+<circle cx="830.0" cy="540.0" r="8" fill="#334155"/>
+<text x="830.0" y="543.5" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#FFFFFF">6</text>
+<text x="842.0" y="543.8" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#1E293B">settlement callback</text>
+</svg>

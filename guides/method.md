@@ -221,6 +221,10 @@ until it is answered.
 | `guides/llm-agent-checklist.md` | Checklist specific to LLM-agent systems |
 | `examples/file-sharing-service.md` | A complete mini threat model of a generic system, worked end to end |
 | `examples/doorkeeper-threat-model.md` | A full threat model of a real project, worked end to end |
+| `examples/beyond-corp.md` | Zero-trust enterprise access worked example (Access Proxy & device trust) |
+| `examples/online-banking-service.md` | Digital banking & funds transfer worked example |
+| `examples/healthcare-patient-portal.md` | Healthcare patient portal & EHR worked example |
+| `examples/images/` | Custom SVG data flow diagrams for the worked examples |
 | `templates/dfd-mermaid.md` | Blank DFD template (Mermaid) |
 | `templates/stride-table.md` | Blank STRIDE table template |
 | `templates/attackers-and-abuse-cases.md` | Attacker personas and abuse-case template |

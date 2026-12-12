@@ -128,6 +128,11 @@ they show every node and every flow exactly once.
 
 ### Part A — Request path (flows 1–4)
 
+![Doorkeeper Part A: Request Path Data Flow Diagram](images/doorkeeper-request-path.svg)
+
+<details>
+<summary>Mermaid source (editable text version)</summary>
+
 ```mermaid
 flowchart LR
     subgraph AgentZone["AGENT — authenticated, but its inputs are untrusted"]
@@ -158,7 +163,14 @@ flowchart LR
     Scanner -->|4. blocked output| Agent
 ```
 
+</details>
+
 ### Part B — Control path (flows 5–7)
+
+![Doorkeeper Part B: Control and Audit Path Data Flow Diagram](images/doorkeeper-control-path.svg)
+
+<details>
+<summary>Mermaid source (editable text version)</summary>
 
 ```mermaid
 flowchart TB
@@ -187,6 +199,8 @@ flowchart TB
     Eval -.->|regression tests| Guard
     Eval -.->|regression tests| Scanner
 ```
+
+</details>
 
 ### Data flows
 

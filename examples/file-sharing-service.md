@@ -9,6 +9,11 @@ work, not the system.
 
 ## 1. Data flow diagram
 
+![Personal File-Sharing Service Data Flow Diagram](images/file-sharing-dfd.svg)
+
+<details>
+<summary>Mermaid source (editable text version)</summary>
+
 ```mermaid
 flowchart LR
     subgraph Internet["UNTRUSTED — internet"]
@@ -46,6 +51,8 @@ upload / download / share"]
     Web -->|8. serve file| Visitor
     Attacker -->|9. guess token / upload malware| Web
 ```
+
+</details>
 
 ## 2. Assets and assumptions
 

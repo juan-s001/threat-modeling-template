@@ -1,6 +1,6 @@
 # Threat Modeling Template
 
-A reusable threat-modeling template with no external dependencies: a six-step method, blank templates, a risk-rating guide, and two worked examples. Designed for practical design reviews when you need a structured model quickly.
+A reusable threat-modeling template with no external dependencies: a six-step method, blank templates, a risk-rating guide, and five worked examples (with visual SVG DFDs and editable Mermaid sources). Designed for practical design reviews when you need a structured model quickly.
 
 ## The frame: four questions
 
@@ -38,12 +38,30 @@ The full method, with rules that keep the table useful, is in
 | `templates/risk-register.md` | Blank risk register — tracking threats after the model is done |
 | `examples/file-sharing-service.md` | A complete mini threat model of a generic system, worked end to end |
 | `examples/doorkeeper-threat-model.md` | A full threat model of a real project — Doorkeeper, a policy gateway for AI agent tool use |
+| `examples/beyond-corp.md` | Zero-trust enterprise access (Access Proxy, device trust tier, mTLS, FIDO2) |
+| `examples/online-banking-service.md` | Digital banking & funds transfer service (fraud scoring, double-entry ledger, payment rails) |
+| `examples/healthcare-patient-portal.md` | Integrated healthcare patient portal & EHR service (PHI, Break-the-Glass, FHIR/HL7) |
+| `examples/images/` | Custom SVG data flow diagrams embedded in each worked example |
 
 ## Worked examples
 
 Start with [`examples/file-sharing-service.md`](examples/file-sharing-service.md)
 if you are short on time: one page of diagram, one STRIDE table, one
 ranked list. Copy its shape, not its threats.
+
+For domain-specific reference models across security, finance, and healthcare:
+
+- [`examples/beyond-corp.md`](examples/beyond-corp.md) — zero-trust enterprise
+  access (Access Proxy, device trust inference, direct-to-origin bypass, and
+  compromised-endpoint residual risk).
+- [`examples/online-banking-service.md`](examples/online-banking-service.md) —
+  online banking and funds transfers (double-spend race conditions, WYSIWYS
+  transaction signing, dual-control wire overrides, and authorized push payment
+  fraud).
+- [`examples/healthcare-patient-portal.md`](examples/healthcare-patient-portal.md) —
+  patient portal and EHR service (clinical integrity & availability as
+  patient-safety risks, Break-the-Glass auditing, proxy/adolescent consent, and
+  portal tracker PHI leakage).
 
 Then read [`examples/doorkeeper-threat-model.md`](examples/doorkeeper-threat-model.md):
 a real system, modeled from its code: 29 STRIDE threats, ranked top
