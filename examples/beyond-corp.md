@@ -153,38 +153,83 @@ mTLS + per-request authz"]
 | E-01 | Direct-to-origin bypass skips Access Proxy entirely | Misconfigured cloud security group or legacy VPC peering lets an attacker hit an internal app without passing through Flow 1 / 5 | H | M | **Partial:** Automated cloud posture scan alerts on public IPs. **Proposed:** Enforce mutual TLS between Access Proxy and every backend + mandatory JWT verification in a shared auth middleware library | Medium |
 | E-02 | Malware on a managed device rides valid mTLS + session to high-tier apps | Infostealer running in userland uses the browser's active SSO session and OS keystore mTLS cert to exfiltrate data from Restricted apps (Flow 1 → 6) | H | H — malware on an endpoint already sits inside the device trust boundary | **Partial:** Per-app step-up FIDO2 re-auth for high-risk apps; EDR quarantine revokes trust tier within minutes. **Proposed:** Continuous session evaluation (CAE) + isolated browser profiles for tier-0 admin consoles | High — endpoint compromise remains the hardest residual risk in BeyondCorp |
 
-## 4. Top risks (ranked by residual risk)
+## 4. Crown-jewel attack tree & blast radius
 
-1. **E-02 — Malware on a managed device riding valid trust (High).**
+**Attacker goal:** Gain unauthorized access to a Tier-0 internal application
+(source code repository, production deployment console, or HR/payroll admin)
+without triggering immediate lockout.
+
+```mermaid
+flowchart TD
+    Goal["GOAL: Unauthorized access to Tier-0 internal app\n(Blast radius: org-wide IP / prod compromise)"]
+    Goal --> P1["Path 1 (OR): Ride a compromised managed endpoint\n[ATT&CK T1539 / T1550.004]"]
+    Goal --> P2["Path 2 (OR): Bypass Access Proxy directly to origin\n[ATT&CK T1190]"]
+    Goal --> P3["Path 3 (OR): Phish session + bypass device trust\n[ATT&CK T1556 / T1078]"]
+
+    P1 --> P1A["(AND) Land userland infostealer on healthy laptop"]
+    P1 --> P1B["(AND) Use active OS TPM cert + browser SSO cookie\nbefore EDR quarantine revokes trust tier"]
+
+    P2 --> P2A["(AND) Discover reachable backend IP / VPC peering gap"]
+    P2 --> P2B["(AND) Forge X-Authenticated-User header\non backend lacking signed JWT check"]
+
+    P3 --> P3A["(AND) AiTM phish steals session cookie\n(where FIDO2/DBSC not enforced)"]
+    P3 --> P3B["(AND) Spoof MDM posture or steal soft client cert\nto obtain High-Trust device tier"]
+```
+
+**Blast-radius sizing:**
+- **Path 1 (Endpoint malware, E-02):** Bounded to *one user's* authorized apps,
+  but if that user is an SRE or repo admin, blast radius escalates to
+  fleet-wide production compromise within minutes.
+- **Path 2 (Direct-to-origin bypass, S-03 / E-01):** *Unbounded* for the
+  affected app — any external actor can impersonate any internal identity
+  (`admin`) with zero device or user authentication.
+- **Path 3 (Credential + posture spoof, S-01 / T-01):** Bounded to the
+  targeted account until session/cert revocation.
+
+## 5. Top risks (ranked by residual risk)
+
+1. **E-02 — Malware on a managed device riding valid trust (High | Response: Mitigate + Accept residual).**
    BeyondCorp eliminates network-location trust, which shifts the attacker's
    target to the endpoint itself. If malware runs inside a healthy, managed
    laptop, it inherits both the TPM cert and the user's active session.
    Step-up FIDO2 prompts on sensitive actions and fast EDR-to-Trust-Engine
-   revocation are the main controls that bound blast radius.
-2. **S-03 / E-01 — Direct-to-origin bypass or unsigned identity headers (Medium).**
+   revocation bound blast radius.
+2. **S-03 / E-01 — Direct-to-origin bypass or unsigned identity headers (Medium | Response: Eliminate).**
    If even one internal app trusts a plain `X-Forwarded-User` header or is
    reachable without going through the proxy, the entire zero-trust perimeter
    collapses for that app. Mandatory signed JWT verification + proxy-to-backend
-   mTLS closes this structurally.
-3. **T-01 — Endpoint posture tampering (Medium).**
+   mTLS eliminates this class of bug structurally.
+3. **T-01 — Endpoint posture tampering (Medium | Response: Mitigate).**
    If the Trust Inference Engine trusts self-reported OS state from an
    unattested agent, compromised hosts can stay in High Trust. Hardware-backed
    TPM attestation and independent EDR cross-checks close the gap.
-4. **D-02 — Trust Inference / IdP control-plane outage (Medium).**
+4. **D-02 — Trust Inference / IdP control-plane outage (Medium | Response: Mitigate).**
    Putting identity and device-trust checks in front of *every* internal app
    concentrates availability risk in the policy plane. Bounded caching and
    tested break-glass access for responders are essential.
 
-## 5. Verification — how each top mitigation is proven
+## 6. Detection, telemetry & kill-switch runbook
 
-| Risk | Mitigation | Verification |
-|------|-----------|--------------|
-| E-02 Malware on managed device | Step-up FIDO2 for tier-0 apps (**Partial**); EDR quarantine → trust revocation (**Partial**) | Automated test that marks a test device quarantined in MDM/EDR and asserts Flow 5 returns `403` within SLA (< 60s), even with a valid cookie. |
-| S-03 / E-01 Direct-to-origin bypass | Backend JWT signature verification + proxy-to-backend mTLS (**Proposed**) | Integration test sending a forged `X-Authenticated-User` header directly to the backend and asserting `401`; CI check verifying every backend uses the shared JWT middleware. |
-| T-01 Posture tampering | Signed MDM telemetry + EDR cross-check (**Partial**); TPM attestation (**Proposed**) | Unit/integration test submitting an unsigned or stale posture payload and asserting trust tier downgrades to `Low`. |
-| D-02 Control-plane outage | Bounded 15-min tier cache + break-glass path (**Partial**) | Chaos drill in staging disconnecting Trust Inference Engine and confirming cached sessions survive 15 min while new logins fail closed. |
+When a preventive control fails silently, detection speed and containment
+determine blast radius:
 
-## 6. What I got wrong the first time
+| Risk | Silent-failure signal (SIEM / telemetry) | Target MTTD | Kill switch / containment |
+|------|------------------------------------------|-------------|---------------------------|
+| E-02 Managed-endpoint malware | Impossible-travel or anomalous API burst from a valid cert serial; EDR high-severity alert on host; cookie replay from mismatched TLS JA3/IP | < 5 min | Automated EDR webhook → Trust Inference sets device tier to `QUARANTINED`, immediately rejecting Flow 5 requests + revoking IdP refresh tokens |
+| S-03 / E-01 Direct-to-origin bypass | Backend receives request missing valid proxy mTLS client cert or signed JWT; cloud posture scanner detects public IP / open security group on backend subnet | < 15 min | Automated cloud guardrail strips public ingress rule; backend middleware fails closed (`401`) on missing/invalid JWT |
+| T-01 Posture tampering | Mismatch between MDM-reported OS/disk-encryption state and independent EDR telemetry; missing heartbeat > 24h | < 1 hr | Auto-downgrade device tier from `High` → `Standard` (blocks Tier-0 apps while keeping email/helpdesk available for remediation) |
+| D-02 Control-plane outage | Flow 3 / 5 p99 latency > 500 ms or error rate > 1% across regions | < 2 min | Engage 15-minute bounded tier cache for existing sessions; activate pre-provisioned hardware-key break-glass policy for incident commanders |
+
+## 7. Verification & launch-readiness register
+
+| Risk | Response | Blast radius | Gate / SLA | Owner role | Verification |
+|------|----------|--------------|------------|------------|--------------|
+| S-03 / E-01 Direct-to-origin bypass | Eliminate | App-wide admin takeover | **Launch blocker** | App Platform & SecEng | Integration test sending forged `X-Authenticated-User` directly to backend asserts `401`; CI enforces shared JWT+mTLS middleware on all Tier-0/1 apps. |
+| E-02 Malware on managed device | Mitigate + Accept residual | Single user (up to SRE prod scope) | **Launch blocker** (EDR revocation) / **Q+1** (isolated admin browser) | Endpoint Sec + CorpEng (VP Sec sign-off on residual) | Automated test quarantining a test device in MDM/EDR asserts Flow 5 returns `403` within 60s even with an active SSO cookie. |
+| T-01 Posture tampering | Mitigate | Single compromised host | **Post-launch (30 days)** | CorpEng / MDM | Test submitting unsigned or stale posture payload asserts trust tier downgrades to `Low`. |
+| D-02 Control-plane outage | Mitigate | Workforce-wide availability | **Launch blocker** (cache + break-glass) | SRE / IAM | Staging chaos drill disconnecting Trust Inference Engine confirms cached sessions survive 15 min while new logins fail closed and break-glass succeeds. |
+
+## 8. What I got wrong the first time
 
 **"Once the VPN is gone and every request uses mTLS + FIDO2, we're done."**
 The first pass focused heavily on the external edge (Flows 1 and 2) and treated

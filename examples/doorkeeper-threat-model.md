@@ -406,18 +406,67 @@ stated — a forced mapping is worse than none.
 | I-01 / E-06 Indirect prompt injection | MITRE ATLAS | AML.T0054 Indirect Prompt Injection (ATLAS v5.4.0; direct prompt injection is AML.T0051) | An AI-specific threat; ATT&CK has no clean equivalent. |
 | E-01 Confused deputy | — | No direct mapping | A design gap (authorisation by tool, not intent), not a realised technique. That is the point. |
 
-## 5. Verification — proving the top mitigations work
+### Crown-jewel attack tree & blast radius
 
-A mitigation with no verification is a claim. For each top risk,
-the check that would fail if the mitigation were removed:
+**Attacker goal:** Cause a benign LLM agent to exfiltrate sensitive sandbox/DB
+data or invoke an unintended external action — and erase or obscure the audit
+trail.
 
-| Threat | Mitigation (status) | Verification |
-|--------|---------------------|--------------|
-| E-01 Confused deputy | Per-argument allowlists (**Proposed**) | **Proposed:** a test that reads a sensitive in-sandbox file and a non-allowlisted endpoint, and expects BLOCK. The test does not exist yet because the control does not. |
-| T-02 Audit log tampering | Hash-chained log (**Proposed**) | **Proposed:** a test that edits one audit entry and expects the chain check to fail. |
-| I-01 / E-06 Paraphrased injection | Regex scanner (**Implemented**); classifier (**Partial**, shadow/opt-in) | **Implemented:** the eval suite — `eval/scenarios.json` plus `eval/scanner_eval.py` and `eval/classifier_eval.md` — re-run on every scanner change, reporting core and hard FP/FN. The numbers are the verification: regex 100% core, 51.7% hard accuracy (5/17 hard injections detected). |
-| E-03 SSRF / DNS rebinding | Hop re-validation, public-IP-only (**Implemented**); pinned client (**Proposed**) | **Implemented:** unit tests of the SSRF checks. **Not live-tested** against a real host — the real-tools doc notes no live external fetch was tested in this environment. **Proposed:** a live test against a rebinding DNS name. |
-| I-03 Secrets in output | Pattern redaction (**Implemented**) | **Proposed:** a test that feeds a known secret fixture through the gateway and asserts no audit record and no agent response contains it. The design already avoids recording raw output; the test does not exist yet. |
+```mermaid
+flowchart TD
+    Goal["GOAL: Silent data exfiltration or unauthorized action via agent\n(Blast radius: all data readable by agent's allowed tools)"]
+    Goal --> P1["Path 1 (OR): Paraphrased indirect prompt injection → confused deputy\n[ATLAS AML.T0054]"]
+    Goal --> P2["Path 2 (OR): Stolen static X-Agent-Key replay\n[ATT&CK T1078]"]
+    Goal --> P3["Path 3 (OR): DNS-rebinding SSRF on allowlisted host\n[CWE-918 / E-03]"]
+    Goal --> P4["Path 4 (OR): Cover tracks via local audit log tampering\n[ATT&CK T1070.002 / T-02]"]
+
+    P1 --> P1A["(AND) Plant paraphrased instruction in untrusted file / API response\n(evades regex scanner: 12/17 hard FN)"]
+    P1 --> P1B["(AND) Hijacked agent calls an in-policy tool\n(read_file + call_api to allowlisted host)"]
+
+    P2 --> P2A["(AND) Extract long-lived X-Agent-Key from agent config / env"]
+    P2 --> P2B["(AND) Replay calls below sliding-window rate limit\nbefore key expires or is rotated"]
+
+    P3 --> P3A["(AND) Control DNS for an allowlisted external domain"]
+    P3 --> P3B["(AND) Resolve public IP during check, rebind to 169.254.169.254\nduring actual HTTPS fetch"]
+
+    P4 --> P4A["(AND) Gain local filesystem write access on gateway host"]
+    P4 --> P4B["(AND) Truncate or edit unchained JSONL audit log"]
+```
+
+**Blast-radius sizing:**
+- **Path 1 (Confused deputy + paraphrased injection, E-01 / I-01):** Bounded
+  to the union of the agent's allowlisted tools and readable data — high if
+  the agent holds both `read_file`/`query_db` and `call_api` on the same
+  policy.
+- **Path 2 (Stolen key, S-01):** Bounded to one agent's policy and rate limit
+  until `expires_at` or manual revocation.
+- **Path 3 (DNS-rebinding SSRF, E-03):** High in cloud deployments — can reach
+  cloud instance metadata (`169.254.169.254`) or internal VPC services.
+- **Path 4 (Audit tampering, T-02):** Destroys forensic evidence across *all*
+  agents on that gateway instance.
+
+### Detection, telemetry & kill-switch runbook
+
+| Risk | Silent-failure signal (Audit / SIEM) | Target MTTD | Kill switch / containment |
+|------|--------------------------------------|-------------|---------------------------|
+| E-01 / I-01 Confused deputy & injection | Agent calls `call_api` immediately after `read_file`/`query_db` with unusual payload size; spike in `REDACT` or shadow-classifier hits for one agent | < 5 min | Revoke or narrow agent policy via `POST /admin/policies` (remove `call_api` or set `expires_at` to past) — takes effect on next Flow 5 lookup |
+| T-02 Audit log tampering | Remote SIEM log gap / heartbeat silence; hash-chain verification failure (once implemented); unexpected `mtime` / file truncation | < 10 min | Freeze gateway processing, snapshot host disk for forensics, and switch audit sink to remote append-only collector |
+| E-03 DNS-rebinding SSRF | Outbound firewall / egress proxy logs connection from gateway host to RFC1918 / link-local IP (`169.254.169.254`, `10.0.0.0/8`) | < 1 min | Disable `REAL_TOOLS=1` or remove `call_api` from all agent policies; enforce egress block at host firewall |
+| S-01 Stolen agent key | Same `X-Agent-Key` used from new source IP or at steady rate-limit ceiling outside normal job schedule | < 15 min | Delete/expire key in `policies.json` via `/admin` (immediate `BLOCK` at Guard step 1/2) |
+
+## 5. Verification & production launch-readiness
+
+A mitigation with no verification is a claim. For each top risk, the check
+that fails if the control is removed — plus the gate required before running
+Doorkeeper outside local-dev (`0.0.0.0` / multi-tenant production):
+
+| Threat | Response | Blast radius | Production gate | Mitigation (status) | Verification |
+|--------|----------|--------------|-----------------|---------------------|--------------|
+| E-01 Confused deputy | Mitigate | All data in agent's tool scope | **Prod blocker** | Per-argument allowlists (**Proposed**) | **Proposed:** test that reads a sensitive in-sandbox file and a non-allowlisted endpoint, and expects `BLOCK`. |
+| T-02 Audit log tampering | Mitigate | All forensic evidence on host | **Prod blocker** | Hash-chained log + remote shipping (**Proposed**) | **Proposed:** test that edits one audit entry and expects chain verification to fail. |
+| I-01 / E-06 Paraphrased injection | Mitigate + Accept residual | Single agent session | **Post-launch** (classifier bar) | Regex scanner (**Implemented**); classifier (**Partial**, shadow/opt-in) | **Implemented:** `eval/scenarios.json`, `eval/scanner_eval.py`, `eval/classifier_eval.md` — regex 100% core, 51.7% hard accuracy (5/17 hard injections detected). |
+| E-03 SSRF / DNS rebinding | Eliminate | Cloud metadata / internal VPC | **Prod blocker** (when `REAL_TOOLS=1`) | Hop re-validation, public-IP-only (**Implemented**); pinned client (**Proposed**) | **Implemented:** unit tests of SSRF checks (not live-tested). **Proposed:** live test against a rebinding DNS name. |
+| I-03 Secrets in output | Mitigate | Secrets in tool responses | **Prod blocker** | Pattern redaction (**Implemented**) | **Proposed:** test feeding a known secret fixture through the gateway and asserting neither audit log nor agent response contains it. |
 
 ## 6. What I got wrong the first time
 
@@ -549,7 +598,7 @@ existing control.
 | Model owner | juan (author of Doorkeeper) |
 | Reviewer | None yet — this model is unreviewed. A second reader is the next validation step. |
 | Accepted risks | None formally accepted. The top five risks are open, not accepted. |
-| Known gaps in this review | Mermaid diagrams were rendered and visually checked (labels renamed only — re-render recommended); SSRF protections are unit-tested, not live-tested; classifier eval numbers were re-run Dec 2026 against Doorkeeper @ `5da237d` and match `eval/classifier_eval.md`. |
+| Known gaps in this review | SVG DFDs (`images/doorkeeper-request-path.svg`, `images/doorkeeper-control-path.svg`) were rendered and visually checked; SSRF protections are unit-tested, not live-tested; classifier eval numbers were re-run Dec 2026 against Doorkeeper @ `5da237d` and match `eval/classifier_eval.md`. |
 
 ## 10. Sources
 

@@ -166,38 +166,88 @@ flowchart LR
 | E-01 | Silent abuse of Break-the-Glass (BTG) emergency override | Insider invokes BTG on Flow 2 / 3 to bypass care-team ABAC repeatedly without a legitimate clinical emergency | H | M | **Implemented:** BTG requires re-authentication, a mandatory free-text/coded clinical reason, and time-bounds access to 4 hours. **Proposed:** Mandatory privacy-office review queue for 100% of BTG events within 48 hours + automated supervisor escalation | Medium — effective only if privacy-office review actually happens |
 | E-02 | Over-privileged SMART-on-FHIR third-party app exfiltrates bulk PHI | Malicious or compromised third-party health app tricks a patient into approving overly broad OAuth scopes on Flow 1 / 3 (or abuses a misconfigured client credential) | H | M | **Partial:** App registration vetting and per-resource FHIR scope consent screen. **Proposed:** Enforce granular resource-level scopes, block `system/*` bulk scopes for patient-facing apps, short-lived access tokens, and per-app rate/volume caps | Medium — patients routinely click through OAuth consent screens |
 
-## 4. Top risks (ranked by residual risk)
+## 4. Crown-jewel attack tree & blast radius
 
-1. **I-02 — Third-party portal trackers leaking PHI (Medium, high likelihood).**
+**Attacker goal:** Exfiltrate bulk ePHI (> 500 patients, triggering mandatory
+HHS OCR public breach reporting and regulatory penalties) **or** disrupt/corrupt
+active clinical care.
+
+```mermaid
+flowchart TD
+    Goal["GOAL: Mass ePHI exfiltration or clinical-safety disruption\n(Blast radius: >500-patient HIPAA breach / patient harm)"]
+    Goal --> P1["Path 1 (OR): Silent client-side PHI leak via portal trackers\n[ATT&CK T1185 / T1567]"]
+    Goal --> P2["Path 2 (OR): Bulk PHI harvest via over-scoped FHIR app\n[ATT&CK T1528 / T1550.001]"]
+    Goal --> P3["Path 3 (OR): Insider Break-the-Glass snooping\n[ATT&CK T1078]"]
+    Goal --> P4["Path 4 (OR): Ransomware / EHR outage during clinical care\n[ATT&CK T1486 / T1499]"]
+
+    P1 --> P1A["(AND) Tag-manager or marketing pixel loads on authenticated Flow 1 route"]
+    P1 --> P1B["(AND) URL path / specialty / IP+cookie sent to third-party ad vendor"]
+
+    P2 --> P2A["(AND) Malicious or compromised SMART-on-FHIR app registers broad scopes"]
+    P2 --> P2B["(AND) Patients click through consent OR app abuses bulk export endpoint"]
+
+    P3 --> P3A["(AND) Staff member invokes Flow 2/3 Break-the-Glass on VIP / coworker"]
+    P3 --> P3B["(AND) Privacy-office review queue is backlogged or unmonitored"]
+
+    P4 --> P4A["(AND) Portal DDoS or compromised workstation pivots into Flow 4 EHR"]
+    P4 --> P4B["(AND) Clinicians lose access to active med lists, allergies, and lab ordering"]
+```
+
+**Blast-radius sizing:**
+- **Path 1 (Portal trackers, I-02):** *Entire active portal user base*
+  (thousands to millions of patients) — silently leaks every authenticated
+  visit until discovered, routinely triggering class-action and OCR
+  enforcement.
+- **Path 2 (Over-scoped FHIR app, E-02):** Scales to every patient who
+  authorizes the app (or the entire EHR if a `system/*` bulk credential leaks).
+- **Path 3 (Insider BTG snooping, I-03 / E-01):** Bounded to individual
+  targeted charts (1–50 patients), but high legal/reputational impact for VIP
+  or behavioral-health records.
+- **Path 4 (EHR outage / lab tampering, D-01 / T-01):** *Direct patient-safety
+  impact* across all active clinics/hospitals during the outage window.
+
+## 5. Top risks (ranked by residual risk)
+
+1. **I-02 — Third-party portal trackers leaking PHI (Medium, high likelihood | Response: Eliminate).**
    Even when the backend is locked down, a single analytics or tag-manager
    script on an authenticated portal page leaks condition/appointment metadata
    to third parties. Eliminating third-party scripts inside the authenticated
    portal and enforcing that via CSP + automated browser tests closes it
    structurally.
-2. **I-01 / I-03 / E-01 — Proxy over-exposure, insider snooping, and BTG abuse (Medium).**
+2. **I-01 / I-03 / E-01 — Proxy over-exposure, insider snooping, and BTG abuse (Medium | Response: Mitigate + Accept residual).**
    Healthcare access control is inherently contextual (care-team relationship,
    patient age/consent, and emergency overrides). Fine-grained sensitive-data
    segmentation in the Consent Engine paired with timely privacy-office review
    of every Break-the-Glass event keeps insider and proxy risk bounded.
-3. **D-01 — EHR / clinical workflow unavailability during care (Medium).**
+3. **D-01 — EHR / clinical workflow unavailability during care (Medium | Response: Mitigate).**
    Because EHR downtime is a patient-safety event, decoupling the public
    Patient Portal from the Clinician EHR path and maintaining immutable
    backups with rehearsed downtime procedures are critical.
-4. **S-01 / E-02 — Patient account takeover & over-scoped FHIR apps (Medium).**
+4. **S-01 / E-02 — Patient account takeover & over-scoped FHIR apps (Medium | Response: Mitigate).**
    Making phishing-resistant MFA mandatory for high-risk actions (record
    exports, proxy delegation) and capping third-party FHIR scopes reduces bulk
    PHI exposure.
 
-## 5. Verification — how each top mitigation is proven
+## 6. Detection, telemetry & kill-switch runbook
 
-| Risk | Mitigation | Verification |
-|------|-----------|--------------|
-| I-02 Portal tracker PHI leak | Zero third-party scripts + strict CSP (**Partial** / **Proposed**) | Automated headless-browser CI test loading every authenticated portal route and failing if any request targets a non-first-party domain. |
-| E-01 / I-03 Break-the-Glass & insider snooping | Re-auth + 4-hr expiry + Flow 7 BTG alert (**Implemented** / **Proposed**) | Integration test triggering BTG for a non-care-team patient and asserting (a) Flow 7 emits a high-priority privacy alert and (b) access automatically returns `403` after 4 hours. |
-| I-01 Proxy / sensitive-record segmentation | Consent Engine segmentation (**Proposed**) | Automated authorization matrix tests verifying a parent proxy receives `403` on records tagged `CONFIDENTIAL_ADOLESCENT` or `42_CFR_PART_2`. |
-| D-01 Portal load impacting clinicians | Isolated portal vs. clinician paths (**Implemented**) | Load test saturating Flow 1 Patient Portal gateway while verifying Flow 2 Clinician EHR p99 latency remains within SLA (< 200 ms). |
+| Risk | Silent-failure signal (Privacy Monitor / SIEM) | Target MTTD | Kill switch / containment |
+|------|------------------------------------------------|-------------|---------------------------|
+| I-02 Portal tracker PHI leak | CSP `report-uri` violation on authenticated portal routes; synthetic browser monitor detects outbound request to any non-first-party domain | < 10 min | Automated edge CSP header override (`connect-src 'self'; script-src 'self'`) + emergency rollback of frontend/tag-manager release |
+| E-01 / I-03 BTG & insider snooping | Flow 7 logs BTG access on a VIP, coworker, same-last-name, or same-address patient; > 20 out-of-care chart reads in 1 hour | < 15 min (VIP/bulk) / < 24 hr (routine BTG) | Automated supervisor + Privacy Officer ticket; immediate temporary EHR session revocation for bulk-export anomalies |
+| E-02 Over-scoped FHIR app exfil | Single OAuth `client_id` pulls > 5x baseline patient records/min or calls bulk `$export` unexpectedly | < 5 min | Instant OAuth client revocation at Flow 3 Consent Engine (invalidates all active tokens for that third-party `client_id`) |
+| D-01 Portal flood / EHR ransomware | Flow 1 API error rate spike or abnormal mass-read/write pattern against Flow 4 EHR DB | < 2 min | Shed internet-facing Patient Portal traffic at edge WAF while keeping isolated Clinician EHR network online; initiate clinical downtime read-only replica if Flow 4 is impacted |
 
-## 6. What I got wrong the first time
+## 7. Verification & launch-readiness register
+
+| Risk | Response | Blast radius | Gate / SLA | Owner role | Verification |
+|------|----------|--------------|------------|------------|--------------|
+| I-02 Portal tracker PHI leak | Eliminate | All portal patients (> 500 OCR threshold) | **Launch blocker** | Web Platform & Privacy Eng | Headless-browser CI test loading every authenticated portal route fails build if any network request targets a non-first-party origin. |
+| E-01 / I-03 BTG & insider snooping | Mitigate + Accept residual | Individual targeted charts | **Launch blocker** (BTG re-auth + 4h expiry + Flow 7 alert) | Clinical IAM & Privacy Officer (CPO sign-off on residual) | Integration test triggering BTG for a non-care-team patient asserts (a) Flow 7 emits high-priority privacy alert and (b) access returns `403` after 4 hours. |
+| I-01 Proxy / sensitive-record segmentation | Mitigate | Sensitive adolescent / behavioral health PHI | **Launch blocker** | Consent & EHR Eng | Authorization matrix tests verifying parent proxy receives `403` on records tagged `CONFIDENTIAL_ADOLESCENT` or `42_CFR_PART_2`. |
+| D-01 Portal load impacting clinicians | Mitigate | Active clinical care (patient safety) | **Launch blocker** (network isolation) / **Quarterly** (downtime drill) | Clinical SRE | Load test saturating Flow 1 Patient Portal gateway confirms Flow 2 Clinician EHR p99 latency remains < 200 ms. |
+| E-02 Over-scoped SMART-on-FHIR apps | Mitigate | Multi-patient bulk PHI | **Post-launch (30 days)** | Interop / FHIR Team | Integration test verifying a patient-facing OAuth client requesting `system/*.read` is rejected (`400 invalid_scope`) and revoking a `client_id` kills active tokens immediately. |
+
+## 8. What I got wrong the first time
 
 **"Healthcare threat modeling is basically PII confidentiality plus HIPAA encryption at rest."**
 The first pass focused on database encryption and external attackers breaching

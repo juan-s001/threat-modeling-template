@@ -115,27 +115,49 @@ below name one of these three.
 | E-01 | Uploaded HTML / script executed in a victim's browser | Attacker uploads an HTML file; a visitor downloads it and the browser renders it from the service's origin, running the attacker's script as the service | H | M — the file store serves content, and content type is attacker-influenced | **Partial:** `Content-Disposition: attachment` on downloads. **Proposed:** serve files from a separate, cookie-less origin with `Content-Security-Policy: sandbox` and `X-Content-Type-Options: nosniff` | Medium — attachment disposition helps, but a single misconfigured route re-opens it |
 | E-02 | Uploaded file executed on the server | A thumbnailer, previewer, or virus scanner parses the file and a parser bug gives code execution | H | L | **Proposed:** no server-side parsing of uploaded content; if previews are added, run them in a sandbox | Medium — proposed, not built |
 
-## 4. Top risks (ranked by residual risk)
+## 4. Crown-jewel attack tree & blast radius
 
-1. **I-01 — Link forwarding (Medium).** Bearer links are the
-   product's core design, and forwarding is normal use. Expiry
-   bounds it; passwords and revocation would close more of it.
-2. **E-01 — Stored content executed in the browser (Medium).**
-   The "files are content, never executed" assumption is enforced
-   by one header. A separate origin is the real fix.
-3. **T-02 / R-01 — Shared file replaced, or sharing denied
-   (Medium).** Both come back to the same gap: the audit trail
-   records the link, not the content it pointed to at the time.
+**Attacker goal:** Read private uploaded files belonging to another user, or
+hijack a file owner's account via stored content execution.
 
-## 5. Verification — how each top mitigation is proven
+```mermaid
+flowchart TD
+    Goal["GOAL: Unauthorized access to private files or owner account\n(Blast radius: single shared file → full user account takeover)"]
+    Goal --> P1["Path 1 (OR): Stored XSS via uploaded HTML/SVG\n[ATT&CK T1189 / E-01]"]
+    Goal --> P2["Path 2 (OR): Obtain forwarded / leaked bearer link\n[ATT&CK T1528 / I-01]"]
+    Goal --> P3["Path 3 (OR): Server-side code execution via file parser\n[ATT&CK T1190 / E-02]"]
 
-| Risk | Mitigation | Verification |
-|------|-----------|--------------|
-| I-01 Link forwarding | 7-day link expiry (**Partial**) | A test that a link older than 7 days returns an error; a test that a revoked link returns an error (proposed, with revocation). |
-| E-01 Stored content executed | `Content-Disposition: attachment` (**Partial**); separate origin (**Proposed**) | A test that downloads a `.html` file and asserts the response headers; a config assertion that the file origin serves no cookies (proposed). |
-| T-02 / R-01 | File hash recorded (**Partial**) | A test that replaces a shared file and asserts the hash shown on download changes; enforcement of the hash is proposed, not built. |
+    P1 --> P1A["(AND) Upload crafted .html/.svg file on Flow 1"]
+    P1 --> P1B["(AND) Route serves inline on main origin → steals owner session / actions"]
 
-## 6. What I got wrong the first time
+    P2 --> P2A["(AND) Owner pastes link in chat / email (Flow 5)"]
+    P2 --> P2B["(AND) Unintended recipient downloads within 7-day window (Flow 6/8)"]
+
+    P3 --> P3A["(AND) Future thumbnailer / AV scanner parses uploaded file"]
+    P3 --> P3B["(AND) Memory-corruption / parser bug executes code on Web host"]
+```
+
+## 5. Top risks (ranked by residual risk)
+
+1. **I-01 — Link forwarding (Medium | Response: Mitigate + Accept residual).**
+   Bearer links are the product's core design, and forwarding is normal use.
+   Expiry bounds it; passwords and revocation would close more of it.
+2. **E-01 — Stored content executed in the browser (Medium | Response: Eliminate).**
+   The "files are content, never executed" assumption is enforced by one
+   header. A separate, cookie-less download origin eliminates the risk.
+3. **T-02 / R-01 — Shared file replaced, or sharing denied (Medium | Response: Mitigate).**
+   Both come back to the same gap: the audit trail records the link, not the
+   content hash it pointed to at the time.
+
+## 6. Detection, kill-switch & launch-readiness
+
+| Risk | Response | Blast radius | Gate | Detection signal & kill switch | Verification |
+|------|----------|--------------|------|--------------------------------|--------------|
+| E-01 Stored content executed | Eliminate | Full owner account (if same origin) | **Launch blocker** (separate origin + `nosniff` + CSP sandbox) | Synthetic canary downloads `.html` fixture and alerts if `Content-Disposition` or download origin drifts; edge rule forces `attachment` header | Test downloading `.html` asserts response headers; config test asserts file origin sets/accepts zero cookies. |
+| I-01 Link forwarding | Mitigate + Accept residual | Single shared file | **Launch blocker** (7-day expiry) / **Post-launch** (revocation + password) | Alert on > 20 distinct IPs downloading one private link in 1 hour; owner one-click link revoke immediately invalidates token in Share-Link Store | Test asserting a link older than 7 days returns `410 Gone`; test asserting revoked link returns `404`. |
+| T-02 / R-01 File replaced after sharing | Mitigate | Single link integrity | **Post-launch (30 days)** | Audit log flags hash change on an active share token; immutable-version mode prevents silent overwrite | Test replacing a shared file asserts hash mismatch detection / immutable version enforcement. |
+
+## 7. What I got wrong the first time
 
 **"Authentication is the hard part."** The first pass spent most
 of its time on sessions and tokens. The second pass showed the
