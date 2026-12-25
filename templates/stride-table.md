@@ -7,7 +7,7 @@ the path, and the asset.
 
 ## Model header
 
-Fill this in before the threats. It is the scope (Step 0) and the
+Fill this in before the threats. It is the scope (Step 1) and the
 sign-off (question 4) in one place.
 
 | Field | Value |
@@ -35,6 +35,13 @@ owner, reason, review-by date).
 review, or config assertion that fails if the mitigation is
 removed. See `../guides/review-and-validation.md`. A mitigation
 with no verification is a claim.
+
+**Layout note:** The tables below show the full 10-column form
+(`Element`, `Response`, and `Verification` inline). For long Markdown
+documents where 10 columns scroll horizontally, you can use the compact
+7-column STRIDE table (omitting `Element`, `Response`, `Verification`) and
+capture `Response`, `Blast radius`, `Owner`, and `Verification` in a
+companion Verification & Launch-Readiness table — as done in `../examples/`.
 
 ## Which letters apply where
 

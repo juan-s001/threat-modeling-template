@@ -167,3 +167,10 @@ The auth table is the shortest one in the model, and the content
 rows are the ones that rank highest. That is a common shape —
 the threat you came in worried about is rarely the one that
 ranks first once the data flows are drawn.
+
+## 8. Model status
+
+| Field | Value |
+|-------|-------|
+| Model type | Illustrative reference architecture (fictional starter example, not a live production system) |
+| Owner / reviewer | Template maintainer — self-reviewed for structural completeness; treat as a starting pattern, not a production sign-off |

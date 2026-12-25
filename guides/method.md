@@ -1,6 +1,6 @@
 # The Method
 
-A reusable threat-modeling template with no external dependencies: a method, blank templates, a risk-rating guide, and a worked example. It generalizes the method used in the companion [Doorkeeper threat model](../examples/doorkeeper-threat-model.md) so it can be applied to any system.
+A reusable threat-modeling template with no external dependencies: a six-step method, blank templates, a risk-rating guide, and five worked examples. It generalizes the method used in the companion [Doorkeeper threat model](../examples/doorkeeper-threat-model.md) so it can be applied to any system.
 
 Use it during design reviews when you need a structured threat model in thirty minutes without prior notes.
 
@@ -16,14 +16,14 @@ Most threat-modeling methods — Microsoft's SDL, OWASP's cheat sheet, Google's 
    mitigations.
 
 The six steps below are the working version of those four
-questions: step 0 scopes question 1, steps 1–2 answer it, step 3
-answers question 2, step 4 answers question 3, and step 5 plus the
+questions: step 1 scopes question 1, steps 2–3 answer it, step 4
+answers question 2, step 5 answers question 3, and step 6 plus the
 review guide answer question 4. If you remember nothing else,
 remember the questions —
 STRIDE, attack trees, and the rest are machinery for answering
 question 2, not substitutes for the questions themselves.
 
-## Step 0 — Scope (before you draw)
+## Step 1 — Scope (before you draw)
 
 Google's threat-modeling team starts here, and it is the step most
 small models skip: decide what you are modeling, and what you are
@@ -48,7 +48,7 @@ For a very complex system, model top-down: a high-level model first,
 then drill down into groups of components. One diagram per feature
 beats one diagram of the whole estate.
 
-## Step 1 — Draw the system (15% of the time)
+## Step 2 — Draw the system (15% of the time)
 
 Draw a data flow diagram (DFD) before you list a single threat. A
 threat without a data flow is a guess; a data flow without a threat
@@ -74,7 +74,7 @@ is a place STRIDE applies.
 
 Template: [`../templates/dfd-mermaid.md`](../templates/dfd-mermaid.md)
 
-## Step 2 — List assets, attackers, and assumptions (10%)
+## Step 3 — List assets, attackers, and assumptions (10%)
 
 **Assets** are what an attacker wants, or what breaks if it is
 damaged: secrets, PII, money movement, data integrity, availability,
@@ -103,7 +103,7 @@ An unstated assumption is a threat you have silently accepted.
 Write them down so a reviewer can challenge them. The strongest
 threat models are the ones whose assumptions are the most honest.
 
-## Step 3 — STRIDE, per element (50%)
+## Step 4 — STRIDE, per element (50%)
 
 For each component and each data flow, ask the six STRIDE questions.
 STRIDE was created at Microsoft, and the Microsoft Threat Modeling
@@ -164,7 +164,7 @@ Rules that keep the table useful:
    Every threat gets one of the four; a threat with no response is
    an open item.
 
-Template: [`../templates/stride-table.md`](../templates/stride-table.md)
+Template: [`../templates/stride-table.md`](../templates/stride-table.md) (use either the full 10-column single table, or the compact 7-column STRIDE table paired with a dedicated Verification & Launch-Readiness table as in `examples/` to avoid horizontal scrolling in Markdown).
 
 ### Choosing a technique
 
@@ -182,7 +182,7 @@ comprehensive. State why each one fits.
 | Threats with business impact | **PASTA** | Connects business objectives and technical requirements to application threats. Use it when the model must justify spend. |
 | How a realised attack would unfold | **MITRE ATT&CK** | Map a threat to the techniques an adversary would use to realise it. ATT&CK describes realised adversary behaviour, so map the top threats, not every row — and for LLM-specific threats use **MITRE ATLAS**, ATT&CK's AI counterpart. |
 
-## Step 4 — Rank, then propose (15%)
+## Step 5 — Rank, then propose (15%)
 
 Pick the top 3–5 risks by residual risk, not by raw impact. The
 risks that survive your mitigations are the ones that matter. For
@@ -195,7 +195,7 @@ expects detection" is. Turn agreed mitigations into actionable
 requirements — ideally backlog items in the team's own tracker,
 linked to the threat — not a paragraph in a document.
 
-## Step 5 — Write down what you got wrong (10%)
+## Step 6 — Write down what you got wrong, then validate (10%)
 
 After a second pass, write a short section on the first-pass
 judgments that did not survive: the control you overrated, the
@@ -252,7 +252,7 @@ not its threats.
   from a README, without reading the code, is a guess with a table
   around it. Read the code first.
 
-## Using it in an interview
+## Appendix: Using this method in a design interview
 
 1. Draw the DFD on the whiteboard first. Say the trust boundaries
    out loud as you draw them.

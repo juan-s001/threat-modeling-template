@@ -239,3 +239,10 @@ every internal app cryptographically verifies the proxy's signed JWT and refuses
 direct traffic, and (2) zero-trust does not neutralize malware *already on a
 managed laptop* (E-02) — it makes fast revocation and per-action step-up auth
 the real line of defense.
+
+## 9. Model status
+
+| Field | Value |
+|-------|-------|
+| Model type | Illustrative reference architecture (fictionalized BeyondCorp design, not a live employer system) |
+| Owner / reviewer | Template maintainer — self-reviewed for structural completeness; treat as a reference pattern, not a production sign-off |

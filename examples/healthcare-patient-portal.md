@@ -258,3 +258,10 @@ external lab result on Flow 6 or an EHR outage during care can hurt someone),
 and audited, and (3) **client-side tracking pixels on the patient portal**
 (I-02) quietly exfiltrate PHI through the browser even when every backend API
 check is airtight.
+
+## 9. Model status
+
+| Field | Value |
+|-------|-------|
+| Model type | Illustrative reference architecture (generic integrated health-service design, not a live healthcare provider) |
+| Owner / reviewer | Template maintainer — self-reviewed for structural completeness; treat as a reference pattern, not a production sign-off |

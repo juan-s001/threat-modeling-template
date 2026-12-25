@@ -248,3 +248,10 @@ ledger (T-01), generic MFA approvals that let MitB malware swap the payee
 (T-02), single-operator back-office overrides (E-01), and socially engineered
 authorized transfers (E-02). In banking, business-logic and workflow-abuse
 controls matter just as much as perimeter authentication.
+
+## 9. Model status
+
+| Field | Value |
+|-------|-------|
+| Model type | Illustrative reference architecture (generic digital banking design, not a live financial institution) |
+| Owner / reviewer | Template maintainer — self-reviewed for structural completeness; treat as a reference pattern, not a production sign-off |
