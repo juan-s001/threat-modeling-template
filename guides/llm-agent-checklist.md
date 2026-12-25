@@ -1,105 +1,109 @@
-# Checklist: Threat Modeling an LLM-Agent System
+# Guide & Checklist: Threat Modeling Agentic AI Systems
 
-LLM-agent systems have threat shapes that a generic web-service
-checklist misses. Run through this list after your STRIDE table,
-and add a row for anything you have not covered.
+Traditional web-service STRIDE models assume code and data stay separated.
+Autonomous LLM agents break that assumption: untrusted text retrieved from a
+file, database, RAG corpus, or external API enters the same context window as
+system instructions and directly steers tool execution.
 
-## The agent loop
+Use this guide alongside [method.md](method.md) whenever your system includes
+an LLM that calls tools, reads untrusted content, retains memory across
+sessions, or delegates work to other agents.
 
-- [ ] **Indirect prompt injection** — Can tool output (a file, a web
-  page, a DB row, an API response) contain instructions the agent
-  will follow? Is output scanned *after* execution and *before*
-  it reaches the agent?
-- [ ] **Injection via tool arguments** — Can the agent be tricked
-  into forming a dangerous call (path traversal, destructive
-  command, destructive SQL, external URL)? Are arguments validated
-  independently of the agent's intent?
-- [ ] **Multi-step injection** — Can a benign-looking first step
-  (read a file) set up a harmful second step (the file tells the
-  agent to call a destructive tool)? Is there a control that looks
-  across steps, or only within one call?
-- [ ] **Prompt disclosure** — Can tool output ask the agent to reveal
-  its system prompt, policy, or instructions? Is that shape blocked?
-- [ ] **Model as attacker surface** — Is the model itself in scope?
-  If not, say so explicitly, and say what controls the *system
-  around* the model instead.
+---
 
-## Identity and authorisation
+## 1. Agentic trust boundaries
 
-- [ ] **Agent identity** — Is each agent authenticated separately?
-  Are keys bearer tokens, and if so, what happens when one is
-  stolen? Is there expiry, rotation, or revocation?
-- [ ] **Confused deputy** — Does the gateway authorise the *tool*
-  or the *intent*? Can a well-formed, in-policy call still do the
-  wrong thing (read a sensitive file inside the sandbox, call an
-  admin endpoint on an allowlisted host)?
-- [ ] **Tool scope** — Is the most powerful tool (`run_command`,
-  code execution, external send) allowlisted narrowly? What happens
-  the day a new command or tool is added?
-- [ ] **Human approval** — Do high-risk actions route to a human?
-  Do approvals expire? Are they re-validated against current
-  policy at approval time? Can approval IDs be guessed?
-- [ ] **Tenancy** — If more than one tenant or user shares the
-  system, is data isolated per tenant (sandbox, tables, keys), or
-  only labelled?
+Before running STRIDE, draw these six agent-specific trust boundaries on your
+DFD — most real-world agent vulnerabilities sit on a boundary the first draft
+forgot to draw:
 
-## Data
+```mermaid
+flowchart LR
+    User["User / Caller"] -->|B1: Untrusted prompt| Orch["Agent Orchestrator\n& System Prompt"]
+    Orch <-->|B2: Context + tool calls| Model["LLM / Foundation Model"]
+    Orch -->|B3: Tool call + args| Gateway["Tool Gateway / MCP Host\n(Policy, Authz, Sandbox)"]
+    Gateway <-->|B4: Untrusted external data| World["Files, DBs, APIs,\nWeb, MCP Servers"]
+    Orch <-->|B5: Read / write state| Memory["Long-Term Memory\n& RAG Vector Store"]
+    Orch <-->|B6: Delegated task| Peer["Peer / Sub-Agent\n(Separate Privilege Scope)"]
+```
 
-- [ ] **Secrets in output** — Do legitimate tool outputs contain
-  secrets or PII? Are they redacted before they reach the agent?
-  Are they redacted before they reach the *log*?
-- [ ] **Secrets in logs** — Do audit records, error messages, or
-  BLOCK reasons echo attacker-controlled text or secret values?
-- [ ] **Data at rest** — Are policy files, audit logs, and stored
-  keys protected from tampering on the host? Is the audit log
-  tamper-evident, or just a file?
-- [ ] **Egress / SSRF** — Can the agent reach internal hosts, the
-  cloud metadata address, or non-allowlisted hosts via a tool
-  call, a redirect, or a DNS change between check and connect?
+| Boundary | What crosses it | Classic failure mode |
+|----------|----------------|----------------------|
+| **B1 — User ↔ Orchestrator** | User prompts, uploaded files, session identity | Direct prompt injection, cross-tenant session confusion |
+| **B2 — Orchestrator ↔ Model** | System prompt, conversation history, tool schemas, raw tool outputs | Model treats retrieved data as instructions; system prompt or secret leakage |
+| **B3 — Orchestrator ↔ Tool Gateway / MCP** | Tool names, arguments, agent identity tokens | Confused deputy, argument injection, excessive agency, poisoned MCP tool descriptions |
+| **B4 — Tool ↔ External World** | File contents, DB rows, HTTP/API responses, web pages | Indirect prompt injection, SSRF / DNS rebinding, covert data exfiltration via query params |
+| **B5 — Agent ↔ Memory / RAG Store** | Persisted summaries, user preferences, indexed documents | Memory poisoning (sleeper payloads across sessions), RAG retrieval manipulation, cross-tenant leakage |
+| **B6 — Agent A ↔ Agent B (Multi-Agent)** | Delegated sub-tasks, shared scratchpads, inherited credentials | Cross-agent compromise, privilege laundering (low-priv agent invokes high-priv peer) |
 
-## Availability and abuse
+---
 
-- [ ] **Rate limits** — Are they per-agent *and* per-tool? Sliding
-  window or fixed window (and does a boundary burst slip through)?
-  Is approval creation rate-limited separately?
-- [ ] **Resource caps** — Are output size, request body size, and
-  execution time capped? What happens on a huge or hanging tool call?
-- [ ] **Approval fatigue** — Can an agent flood the approval queue
-  so a real approval is buried or clicked in haste?
+## 2. Ten-category agentic threat taxonomy
 
-## Detection and evidence
+Map every agentic threat to established adversary frameworks so engineering
+and detection teams share a common vocabulary — **OWASP Top 10 for LLM
+Applications**, **OWASP Agentic AI Threats**, and **MITRE ATLAS**. (If a
+threat is a pure design gap like confused-deputy authorization with no clean
+technique ID, say so rather than forcing a mapping.)
 
-- [ ] **Audit completeness** — Is every decision audited, including
-  BLOCKs and rejected approvals? Are policy changes audited?
-- [ ] **Audit integrity** — Can the log be edited or deleted without
-  detection? Is there hash-chaining, signing, or remote shipping?
-- [ ] **Eval / regression** — Is there a test set of benign cases
-  (must allow) and attack cases (must block)? Are false positives
-  measured, not just blocks? Does a change to a rule move the
-  numbers visibly?
-- [ ] **Scanner failure modes** — If the detector is a regex list,
-  what paraphrases does it miss? If it is a classifier, what are
-  its false-positive and false-negative rates on held-out data?
-  Is the adoption bar written down before the model is adopted?
-- [ ] **Map to adversary frameworks** — For the top threats, name
-  the MITRE ATT&CK technique a realised attack would use
-  (e.g. stolen key → T1078 Valid Accounts; log tampering →
-  T1070.002). For LLM-specific threats (prompt injection, context
-  manipulation), use **MITRE ATLAS**, ATT&CK's AI counterpart —
-  ATT&CK has no clean equivalent for them. (ATLAS v5.4.0: direct
-  prompt injection is AML.T0051; indirect prompt injection via
-  tool output is AML.T0054.) If a threat has no
-  clean mapping, say so; a forced mapping is worse than none.
+| # | Threat category | Concrete example | OWASP LLM / Agentic | MITRE ATLAS |
+|---|-----------------|------------------|---------------------|-------------|
+| 1 | **Direct prompt injection** | User crafts input that overrides system instructions or bypasses policy framing | LLM01: Prompt Injection | `AML.T0051` LLM Prompt Injection (Direct) |
+| 2 | **Indirect prompt injection** | Attacker plants instructions in a web page, ticket, DB row, or file that the agent reads via a tool | LLM01: Prompt Injection / Agentic Goal Hijack | `AML.T0054` LLM Prompt Injection (Indirect) |
+| 3 | **Excessive agency** | Agent holds broad write/delete/send permissions or executes destructive actions without human approval | LLM06: Excessive Agency | `AML.T0053` AI Agent Tool Invocation Abuse |
+| 4 | **Tool abuse & argument injection** | Hijacked agent supplies `../` path traversal, shell metacharacters, stacked SQL, or internal SSRF URLs to a legitimate tool | LLM06: Excessive Agency / Tool Misuse | `AML.T0053` / ATT&CK `T1059`, `T1190` |
+| 5 | **Memory poisoning** | Malicious instruction persists into long-term agent memory or conversation summaries, re-triggering in future clean sessions | Agentic Memory Poisoning | `AML.T0080` Memory / Context Poisoning |
+| 6 | **Retrieval / RAG manipulation** | Attacker injects poisoned documents into a shared knowledge base or vector index to bias retrieval and steer answers or actions | LLM08: Vector & Embedding Weaknesses | `AML.T0070` RAG Poisoning |
+| 7 | **Data & secret exfiltration** | Agent reads secrets/PII from one tool and leaks them to an external URL, markdown image tag, email, or log sink | LLM02: Sensitive Info Disclosure | `AML.T0057` LLM Data Leakage |
+| 8 | **Insecure output handling** | Unsanitized model output flows directly into `eval()`, shell commands, SQL, or HTML rendered in a user's browser (stored/reflected XSS) | LLM05: Improper Output Handling | — (CWE-74 / CWE-79 / CWE-89) |
+| 9 | **Cross-agent compromise** | One compromised low-privilege agent sends a crafted message or shared-state update that hijacks a privileged peer agent | Agentic Inter-Agent Communication Abuse | `AML.T0054` (multi-hop) |
+| 10 | **Identity, authz & tool provenance** | Agents share static credentials, act with user's full ambient privilege, or load unverified/shadowed MCP tool definitions with poisoned descriptions | LLM03: Supply Chain / Agentic Identity Abuse | `AML.T0010` ML Supply Chain / ATT&CK `T1078` |
 
-## Supply chain and deployment
+---
 
-- [ ] **Dependencies** — What third-party packages, models, or
-  downloads does the system trust at build or run time?
-- [ ] **Tool provenance** — Is a tool's origin verified before an
-  agent may use it, or only what it is allowed to do?
-- [ ] **Deployment** — Does the threat model change when the system
-  moves from loopback to a network? Is admin disabled or protected
-  when exposed? Is TLS and real auth in front of it?
-- [ ] **Error oracles** — Do detailed error reasons let an attacker
-  distinguish "wrong key" from "right key, wrong tool"? Is there a
-  generic-reasons mode?
+## 3. Agentic review checklist
+
+Run through this checklist after your STRIDE table and add a row for any gap
+you have not already covered.
+
+### The agent loop & context
+- [ ] **Indirect prompt injection** — Can tool output (a file, web page, DB row, API response, or MCP resource) contain instructions the agent will follow? Is output scanned *after* execution and *before* it reaches the agent?
+- [ ] **Injection via tool arguments** — Can the agent be tricked into forming a dangerous call (path traversal, destructive command, destructive SQL, internal URL)? Are arguments validated deterministically and independently of the agent's intent?
+- [ ] **Multi-step / chained injection** — Can a benign-looking first step (`read_file`) set up a harmful second step (`call_api` to exfiltrate)? Are there cross-step controls or egress limits, not just single-call checks?
+- [ ] **Prompt & policy disclosure** — Can tool output ask the agent to reveal its system prompt, tool schemas, or internal policy? Is that shape blocked or treated as non-secret?
+- [ ] **Insecure downstream sinks** — Does any model output reach a shell, SQL engine, template renderer, or browser DOM without strict parameterization or output encoding?
+- [ ] **Model as attacker surface** — Is the model itself in scope? If not, state that explicitly and document what deterministic controls around the model enforce safety.
+
+### Memory, RAG & multi-agent state
+- [ ] **Memory poisoning** — Can untrusted tool output be written into persistent agent memory? Are memory writes isolated per user/tenant, size-bounded, and inspectable/expirable?
+- [ ] **RAG / retrieval authorization** — Does vector retrieval enforce document-level ACLs *for the calling user* before injecting chunks into context, or can User A retrieve chunks indexed from User B's documents?
+- [ ] **Cross-agent privilege laundering** — When Agent A delegates to Agent B, does Agent B attenuate privileges to the intersection of both scopes, or can a low-privilege agent borrow a peer's admin tools?
+- [ ] **Shared scratchpad integrity** — If multiple agents share a workspace, queue, or message board, are messages treated as untrusted data by receiving agents?
+
+### Identity, authorization & tool governance
+- [ ] **Agent identity** — Is each agent authenticated separately? Are keys short-lived and scoped, or static bearer tokens? Is there expiry, rotation, and instant revocation?
+- [ ] **Confused deputy** — Does the gateway authorize only the *tool*, or also the *arguments and target* (file paths, DB tables, API hosts/endpoints)?
+- [ ] **Tool scope & OS sandboxing** — Is the most powerful tool (`run_command`, code execution, external send) narrowly allowlisted and wrapped in an OS/container sandbox (no ambient `~/.ssh`, cloud metadata, or arbitrary egress)?
+- [ ] **Human-in-the-loop approval** — Do destructive or irreversible actions route to a human? Do approvals expire, bind cryptographically/structurally to the exact arguments, and re-validate against current policy at approval time?
+- [ ] **Tenancy** — If multiple tenants share the system, is data isolated per tenant (sandboxes, DB tables, vector namespaces, keys), or only tagged by label?
+
+### Data, secrets & egress
+- [ ] **Secrets in output** — Do legitimate tool outputs contain secrets or PII? Are they redacted before reaching the agent *and* before reaching logs?
+- [ ] **Secrets in logs & error messages** — Do audit records, traces, or `BLOCK` reasons echo attacker-controlled text or secret values?
+- [ ] **Egress / SSRF** — Can the agent reach internal hosts, cloud metadata (`169.254.169.254`), IPv4-mapped IPv6 addresses, or non-allowlisted hosts via redirects or DNS rebinding?
+
+### Availability & abuse
+- [ ] **Rate limits** — Are limits enforced per-agent *and* per-tool using a sliding window (preventing boundary bursts)? Is approval creation rate-limited separately?
+- [ ] **Resource caps** — Are request bodies, tool outputs, nesting depth, regex scan time, and execution time strictly capped?
+- [ ] **Approval fatigue** — Can a looping or hijacked agent flood the human approval queue so a dangerous action gets rubber-stamped?
+
+### Detection, evals & traceability
+- [ ] **Audit completeness & integrity** — Is every decision (`ALLOW`, `BLOCK`, `NEEDS_APPROVAL`, policy edits) logged? Is the log tamper-evident (hash-chained or shipped to remote WORM storage)?
+- [ ] **Adversarial eval suite** — Is there a versioned test set of both benign cases (must allow) and attack cases (must block), measuring both false negatives *and* false positives?
+- [ ] **Threat-to-test traceability** — Is every top threat ID linked to an executable unit test, red-team regression, or eval scenario (see [templates/traceability-matrix.md](../templates/traceability-matrix.md))?
+
+### Supply chain & MCP tool provenance
+- [ ] **MCP tool poisoning & shadowing** — Are third-party MCP server tool descriptions and JSON schemas scanned/quarantined for embedded prompt injections or duplicate tool names shadowing trusted tools?
+- [ ] **Dependencies & model provenance** — What third-party packages, weights, or remote tool servers are trusted at build and runtime? Are versions pinned and verified?
+- [ ] **Deployment boundary** — Does the threat model change when moving from loopback to a network? Is admin disabled or protected behind TLS + strong auth + Origin/Host checks?
+- [ ] **Error oracles** — Do detailed `BLOCK` reasons let an attacker distinguish "invalid key" from "valid key, wrong tool"? Is there a generic-reasons mode for non-local deployments?
