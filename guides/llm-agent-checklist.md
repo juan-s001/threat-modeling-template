@@ -68,6 +68,7 @@ you have not already covered.
 
 ### The agent loop & context
 - [ ] **Indirect prompt injection** — Can tool output (a file, web page, DB row, API response, or MCP resource) contain instructions the agent will follow? Is output scanned *after* execution and *before* it reaches the agent?
+- [ ] **Full protocol interception (not just `tools/call`)** — Does the gateway intercept *every* protocol surface (`resources/read`, `prompts/get`, upstream error messages, and JSON-RPC notifications without an `id` that must be dropped rather than forwarded), and recursively scan nested/structured outputs?
 - [ ] **Injection via tool arguments** — Can the agent be tricked into forming a dangerous call (path traversal, destructive command, destructive SQL, internal URL)? Are arguments validated deterministically and independently of the agent's intent?
 - [ ] **Multi-step / chained injection** — Can a benign-looking first step (`read_file`) set up a harmful second step (`call_api` to exfiltrate)? Are there cross-step controls or egress limits, not just single-call checks?
 - [ ] **Prompt & policy disclosure** — Can tool output ask the agent to reveal its system prompt, tool schemas, or internal policy? Is that shape blocked or treated as non-secret?
@@ -83,8 +84,8 @@ you have not already covered.
 ### Identity, authorization & tool governance
 - [ ] **Agent identity** — Is each agent authenticated separately? Are keys short-lived and scoped, or static bearer tokens? Is there expiry, rotation, and instant revocation?
 - [ ] **Confused deputy** — Does the gateway authorize only the *tool*, or also the *arguments and target* (file paths, DB tables, API hosts/endpoints)?
-- [ ] **Tool scope & OS sandboxing** — Is the most powerful tool (`run_command`, code execution, external send) narrowly allowlisted and wrapped in an OS/container sandbox (no ambient `~/.ssh`, cloud metadata, or arbitrary egress)?
-- [ ] **Human-in-the-loop approval** — Do destructive or irreversible actions route to a human? Do approvals expire, bind cryptographically/structurally to the exact arguments, and re-validate against current policy at approval time?
+- [ ] **Tool scope & OS sandboxing** — Is the most powerful tool (`run_command`, code execution, external send) narrowly allowlisted and wrapped in an OS/container sandbox (no ambient `~/.ssh`, cloud metadata, or arbitrary **TCP and UDP** network egress)?
+- [ ] **Human-in-the-loop approval binding & approver identity** — Do destructive or irreversible actions route to a human? Is every approval **single-use**, bound strictly to the exact tool + arguments (so approval X cannot authorize action Y), expired after a short TTL, re-validated against current policy, and issued by an authenticated approver identity (never a self-asserted string prefix)?
 - [ ] **Tenancy** — If multiple tenants share the system, is data isolated per tenant (sandboxes, DB tables, vector namespaces, keys), or only tagged by label?
 
 ### Data, secrets & egress
@@ -94,7 +95,8 @@ you have not already covered.
 
 ### Availability & abuse
 - [ ] **Rate limits** — Are limits enforced per-agent *and* per-tool using a sliding window (preventing boundary bursts)? Is approval creation rate-limited separately?
-- [ ] **Resource caps** — Are request bodies, tool outputs, nesting depth, regex scan time, and execution time strictly capped?
+- [ ] **Resource caps & scanner DoS** — Are request bodies, tool outputs, nesting depth, regex scan time (ReDoS), and execution time strictly capped?
+- [ ] **Denial of wallet (cost exhaustion)** — Can a looping agent, verbose tool response, or adversarial prompt trigger unbounded LLM token spend or paid third-party API calls? Are per-agent / per-tenant token and cost budgets enforced?
 - [ ] **Approval fatigue** — Can a looping or hijacked agent flood the human approval queue so a dangerous action gets rubber-stamped?
 
 ### Detection, evals & traceability
