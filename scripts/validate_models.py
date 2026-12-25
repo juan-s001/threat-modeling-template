@@ -28,6 +28,8 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 LINK_RE = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 STRIDE_ROW_RE = re.compile(r"^\|\s*([STRIDE]-\d+)\s*\|(.+)$", re.MULTILINE)
+MERMAID_BLOCK_RE = re.compile(r"```mermaid\n(.*?)```", re.DOTALL)
+MERMAID_EDGE_LABEL_RE = re.compile(r"-->\|([^|]+)\||-\.->\|([^|]+)\||<-->\|([^|]+)\|")
 VALID_COVERAGE = {"verified", "partial", "gap"}
 VALID_MITIGATION = {"implemented", "partial", "proposed"}
 
@@ -271,6 +273,30 @@ def check_traceability(
     return summaries
 
 
+def check_mermaid_blocks(errors: list[str]) -> int:
+    """Catch Mermaid syntax pitfalls (such as unquoted parentheses inside |...| edge labels)."""
+    block_count = 0
+    md_files = (
+        sorted((REPO_ROOT / "guides").glob("*.md"))
+        + sorted((REPO_ROOT / "templates").glob("*.md"))
+        + sorted((REPO_ROOT / "examples").glob("*.md"))
+    )
+    for md in md_files:
+        text = md.read_text(encoding="utf-8")
+        for idx, block in enumerate(MERMAID_BLOCK_RE.findall(text), 1):
+            block_count += 1
+            for m in MERMAID_EDGE_LABEL_RE.finditer(block):
+                label = next(g for g in m.groups() if g is not None).strip()
+                if ("(" in label or ")" in label) and not (
+                    label.startswith('"') and label.endswith('"')
+                ):
+                    errors.append(
+                        f"Unquoted parentheses in Mermaid edge label in "
+                        f"{md.relative_to(REPO_ROOT)} (block #{idx}): |{label}|"
+                    )
+    return block_count
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Validate threat models, SVGs, links, and traceability.")
     parser.add_argument(
@@ -284,6 +310,7 @@ def main() -> int:
     errors: list[str] = []
     referenced_svgs = check_links(errors)
     svg_count = check_svgs(referenced_svgs, errors)
+    mermaid_count = check_mermaid_blocks(errors)
     example_threats = check_examples(errors)
     dk_path = args.doorkeeper_path.resolve() if args.doorkeeper_path else None
     summaries = check_traceability(example_threats, dk_path, errors)
@@ -297,7 +324,7 @@ def main() -> int:
     print(
         f"VALIDATION PASSED: {len(example_threats)} worked examples, "
         f"{sum(len(v) for v in example_threats.values())} STRIDE threats, "
-        f"{svg_count} SVG diagrams, 0 broken links."
+        f"{svg_count} SVG diagrams, {mermaid_count} Mermaid blocks, 0 broken links."
     )
     for line in summaries:
         print(f"  Traceability -> {line}")

@@ -48,15 +48,15 @@ technique ID, say so rather than forcing a mapping.)
 
 | # | Threat category | Concrete example | OWASP LLM / Agentic | MITRE ATLAS |
 |---|-----------------|------------------|---------------------|-------------|
-| 1 | **Direct prompt injection** | User crafts input that overrides system instructions or bypasses policy framing | LLM01: Prompt Injection | `AML.T0051` LLM Prompt Injection (Direct) |
-| 2 | **Indirect prompt injection** | Attacker plants instructions in a web page, ticket, DB row, or file that the agent reads via a tool | LLM01: Prompt Injection / Agentic Goal Hijack | `AML.T0054` LLM Prompt Injection (Indirect) |
-| 3 | **Excessive agency** | Agent holds broad write/delete/send permissions or executes destructive actions without human approval | LLM06: Excessive Agency | `AML.T0053` AI Agent Tool Invocation Abuse |
+| 1 | **Direct prompt injection** | User crafts input that overrides system instructions or bypasses policy framing | LLM01: Prompt Injection | `AML.T0051.000` LLM Prompt Injection: Direct |
+| 2 | **Indirect prompt injection** | Attacker plants instructions in a web page, ticket, DB row, or file that the agent reads via a tool | LLM01: Prompt Injection / Agentic Goal Hijack | `AML.T0051.001` Indirect / ATT&CK `T1698` |
+| 3 | **Excessive agency** | Agent holds broad write/delete/send permissions or executes destructive actions without human approval | LLM06: Excessive Agency | `AML.T0053` AI Agent Tool Invocation |
 | 4 | **Tool abuse & argument injection** | Hijacked agent supplies `../` path traversal, shell metacharacters, stacked SQL, or internal SSRF URLs to a legitimate tool | LLM06: Excessive Agency / Tool Misuse | `AML.T0053` / ATT&CK `T1059`, `T1190` |
-| 5 | **Memory poisoning** | Malicious instruction persists into long-term agent memory or conversation summaries, re-triggering in future clean sessions | Agentic Memory Poisoning | `AML.T0080` Memory / Context Poisoning |
+| 5 | **Memory poisoning** | Malicious instruction persists into long-term agent memory or conversation summaries, re-triggering in future clean sessions | Agentic Memory Poisoning | `AML.T0080.000` AI Agent Context Poisoning: Memory |
 | 6 | **Retrieval / RAG manipulation** | Attacker injects poisoned documents into a shared knowledge base or vector index to bias retrieval and steer answers or actions | LLM08: Vector & Embedding Weaknesses | `AML.T0070` RAG Poisoning |
 | 7 | **Data & secret exfiltration** | Agent reads secrets/PII from one tool and leaks them to an external URL, markdown image tag, email, or log sink | LLM02: Sensitive Info Disclosure | `AML.T0057` LLM Data Leakage |
 | 8 | **Insecure output handling** | Unsanitized model output flows directly into `eval()`, shell commands, SQL, or HTML rendered in a user's browser (stored/reflected XSS) | LLM05: Improper Output Handling | — (CWE-74 / CWE-79 / CWE-89) |
-| 9 | **Cross-agent compromise** | One compromised low-privilege agent sends a crafted message or shared-state update that hijacks a privileged peer agent | Agentic Inter-Agent Communication Abuse | `AML.T0054` (multi-hop) |
+| 9 | **Cross-agent compromise** | One compromised low-privilege agent sends a crafted message or shared-state update that hijacks a privileged peer agent | Agentic Inter-Agent Communication Abuse | `AML.T0051.001` (multi-hop) / ATT&CK `T1698` |
 | 10 | **Identity, authz & tool provenance** | Agents share static credentials, act with user's full ambient privilege, or load unverified/shadowed MCP tool definitions with poisoned descriptions | LLM03: Supply Chain / Agentic Identity Abuse | `AML.T0010` ML Supply Chain / ATT&CK `T1078` |
 
 ---

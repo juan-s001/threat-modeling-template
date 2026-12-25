@@ -400,10 +400,10 @@ stated — a forced mapping is worse than none.
 | Threat | Framework | Technique | Note |
 |--------|-----------|-----------|------|
 | S-01 Stolen agent key | MITRE ATT&CK | T1078 Valid Accounts | A stolen bearer key *is* a valid account. |
-| T-02 Audit log tampering | MITRE ATT&CK | T1070.002 Clear Linux or Mac System Logs | Indicator removal; the JSONL/SQLite log is the local analogue. |
+| T-02 Audit log tampering | MITRE ATT&CK | T1070.002 Clear Linux or Mac System Logs | Indicator removal on Linux/macOS (Windows hosts map to T1070.001). |
 | E-02 `run_command` | MITRE ATT&CK | T1059 Command and Scripting Interpreter | The tool itself is the technique, if it is ever widened. |
 | E-07 Supply chain | MITRE ATT&CK | T1195 Supply Chain Compromise | Provenance is the missing control, not package hygiene — the runtime is stdlib-only. |
-| I-01 / E-06 Indirect prompt injection | MITRE ATLAS | AML.T0054 Indirect Prompt Injection (ATLAS v5.4.0; direct prompt injection is AML.T0051) | An AI-specific threat; ATT&CK has no clean equivalent. |
+| I-01 / E-06 Indirect prompt injection | MITRE ATLAS & ATT&CK | `AML.T0051.001` Indirect Prompt Injection (Direct: `AML.T0051.000`); ATT&CK `T1698` Indirect Prompt Injection | Covered in both ATLAS and ATT&CK (Execution tactic, added Sept 2026); `AML.T0054` is LLM Jailbreak, not indirect injection. |
 | E-01 Confused deputy | — | No direct mapping | A design gap (authorisation by tool, not intent), not a realised technique. That is the point. |
 
 ### Crown-jewel attack tree & blast radius
@@ -415,7 +415,7 @@ trail.
 ```mermaid
 flowchart TD
     Goal["GOAL: Silent data exfiltration or unauthorized action via agent\n(Blast radius: all data readable by agent's allowed tools)"]
-    Goal --> P1["Path 1 (OR): Paraphrased indirect prompt injection → confused deputy\n[ATLAS AML.T0054]"]
+    Goal --> P1["Path 1 (OR): Paraphrased indirect prompt injection → confused deputy\n[ATLAS AML.T0051.001 / ATT&CK T1698]"]
     Goal --> P2["Path 2 (OR): Stolen static X-Agent-Key replay\n[ATT&CK T1078]"]
     Goal --> P3["Path 3 (OR): DNS-rebinding SSRF on allowlisted host\n[CWE-918 / E-03]"]
     Goal --> P4["Path 4 (OR): Cover tracks via local audit log tampering\n[ATT&CK T1070.002 / T-02]"]

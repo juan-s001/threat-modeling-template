@@ -77,7 +77,7 @@ flowchart LR
     Partners -->|6. lab results & HIE records| Clinical
     Clinical -->|7. PHI access & BTG events| Audit
     Attacker -.->|8. phish / token abuse / scrape| Portal
-    Clinician -.->|9. insider snooping (out-of-care)| Clinical
+    Clinician -.->|9. insider snooping - out-of-care| Clinical
 ```
 
 </details>
