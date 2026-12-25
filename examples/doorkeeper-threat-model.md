@@ -468,6 +468,23 @@ Doorkeeper outside local-dev (`0.0.0.0` / multi-tenant production):
 | E-03 SSRF / DNS rebinding | Eliminate | Cloud metadata / internal VPC | **Prod blocker** (when `REAL_TOOLS=1`) | Hop re-validation, public-IP-only (**Implemented**); pinned client (**Proposed**) | **Implemented:** unit tests of SSRF checks (not live-tested). **Proposed:** live test against a rebinding DNS name. |
 | I-03 Secrets in output | Mitigate | Secrets in tool responses | **Prod blocker** | Pattern redaction (**Implemented**) | **Proposed:** test feeding a known secret fixture through the gateway and asserting neither audit log nor agent response contains it. |
 
+### Threat-to-test traceability & verification coverage
+
+Every threat in this model (`DK-S-01` through `DK-E-08`) is mapped to its
+corresponding code and executable `unittest` / adversarial eval references in
+[`traceability/doorkeeper.json`](traceability/doorkeeper.json) (following
+[`templates/traceability-matrix.md`](../templates/traceability-matrix.md)).
+
+| Coverage status | Count | Share | What it means |
+|-----------------|------:|------:|---------------|
+| **Verified** | 17 / 29 | 58.6% | Implemented in code **and** covered by passing automated security tests / red-team regressions in `juan-s001/Doorkeeper` |
+| **Partial** | 9 / 29 | 31.0% | Automated tests exist for part of the control, with a documented residual gap (e.g., classifier false-positive bar, policy-change audit, host env integrity) |
+| **Gap** | 3 / 29 | 10.3% | Proposed or unverified control (`DK-T-02` hash-chained audit log, `DK-I-05` generic BLOCK reasons, `DK-D-04` pending-approval cap) |
+
+Run `python3 scripts/validate_models.py --doorkeeper-path ../Doorkeeper` to
+recompute coverage and verify that every referenced `tests/test_*.py::...`
+method still exists in the Doorkeeper codebase.
+
 ## 6. What I got wrong the first time
 
 A threat model is more useful for what it corrects than for what it

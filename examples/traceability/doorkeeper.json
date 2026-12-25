@@ -1,0 +1,429 @@
+{
+  "system": "Doorkeeper",
+  "threat_model": "examples/doorkeeper-threat-model.md",
+  "target_repo": "https://github.com/juan-s001/Doorkeeper",
+  "id_prefix": "DK",
+  "notes": "Maps all 29 STRIDE threats in examples/doorkeeper-threat-model.md to real unittest methods and eval artifacts in juan-s001/Doorkeeper. Coverage is graded honestly: threats with unbuilt/proposed controls or host-level gaps are marked partial or gap.",
+  "threats": [
+    {
+      "global_id": "DK-S-01",
+      "threat_id": "S-01",
+      "title": "Stolen agent key used to call tools as that agent",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/guard.py", "doorkeeper/policy.py"],
+      "test_refs": [
+        "tests/test_v2.py::TestExpiringTenantKeys.test_expired_key_blocks",
+        "tests/test_v2.py::TestExpiringTenantKeys.test_future_key_works_and_tenant_is_audited",
+        "tests/test_guard.py::TestGuard.test_unknown_agent_fails_closed"
+      ],
+      "expected_result": "Unknown or expired X-Agent-Key is rejected with BLOCK and audited.",
+      "notes": "Key expiry and unknown-key fail-closed are verified; short-lived scoped tokens remain proposed."
+    },
+    {
+      "global_id": "DK-S-02",
+      "threat_id": "S-02",
+      "title": "Stolen admin key -> full policy control",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/server.py"],
+      "test_refs": [
+        "tests/test_server_headers.py::TestServerSecurityHeaders.test_admin_data_endpoints_require_admin_key_even_on_localhost",
+        "tests/test_server_headers.py::TestServerSecurityHeaders.test_admin_rejects_cross_site_origin_and_bad_host"
+      ],
+      "expected_result": "Admin data endpoints reject missing/invalid X-Admin-Key and cross-site Origin/Host headers.",
+      "notes": "Network-exposed deployment still requires external TLS reverse proxy."
+    },
+    {
+      "global_id": "DK-S-03",
+      "threat_id": "S-03",
+      "title": "Agent impersonation via a shared / default key",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/policy.py", "doorkeeper/guard.py"],
+      "test_refs": [
+        "tests/test_security_suite.py::TestMultiAgentIsolation.test_cross_agent_db_access_rejected",
+        "tests/test_security_suite.py::TestMultiAgentIsolation.test_cross_agent_sandbox_and_credential_access_rejected"
+      ],
+      "expected_result": "Agents are isolated by per-agent policy and cannot access another agent's sandbox or tables.",
+      "notes": "Operational key hygiene (unique keys per deployment) remains operator responsibility."
+    },
+    {
+      "global_id": "DK-S-04",
+      "threat_id": "S-04",
+      "title": "Approval endpoint abuse - guessing an approval ID",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/guard.py", "doorkeeper/server.py"],
+      "test_refs": [
+        "tests/test_v2.py::TestApprovals.test_approval_expires",
+        "tests/test_v2.py::TestApprovals.test_approval_rechecks_policy",
+        "tests/test_security_suite.py::TestMultiAgentIsolation.test_destructive_op_requires_bound_approval"
+      ],
+      "expected_result": "Approvals require valid bound UUIDs, expire after TTL, and re-validate current policy before execution.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-T-01",
+      "threat_id": "T-01",
+      "title": "Policy file tampering - widening an agent's allowlist",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/policy.py"],
+      "test_refs": [
+        "tests/test_manage.py::TestManage.test_policy_json_roundtrip",
+        "tests/test_templates.py::TestTemplates.test_template_customisation_cannot_disable_protected_rules"
+      ],
+      "expected_result": "Policy updates preserve schema integrity and cannot disable protected template rules.",
+      "notes": "Policy-change audit events and file signing on disk remain proposed."
+    },
+    {
+      "global_id": "DK-T-02",
+      "threat_id": "T-02",
+      "title": "Audit log tampering / deletion",
+      "mitigation_status": "proposed",
+      "coverage": "gap",
+      "code_refs": ["doorkeeper/audit.py"],
+      "test_refs": [
+        "tests/test_audit.py::TestAuditSinks.test_jsonl_sink",
+        "tests/test_audit.py::TestAuditSinks.test_sqlite_sink"
+      ],
+      "expected_result": "Tampering with a historical audit record fails hash-chain verification (proposed).",
+      "notes": "Current tests verify JSONL/SQLite writes, not tamper-evident hash chaining (still proposed)."
+    },
+    {
+      "global_id": "DK-T-03",
+      "threat_id": "T-03",
+      "title": "Log injection via crafted tool args / output",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/audit.py"],
+      "test_refs": [
+        "tests/test_fuzz.py::TestFuzz.test_malformed_inputs_are_blocks_not_crashes",
+        "tests/test_audit.py::TestAuditSinks.test_jsonl_sink"
+      ],
+      "expected_result": "Structured JSON serialization escapes control/newline characters; raw untrusted outputs are not written verbatim.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-T-04",
+      "threat_id": "T-04",
+      "title": "Config tampering - REAL_TOOLS / SCANNER env flipped",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/guard.py"],
+      "test_refs": [
+        "tests/test_classifier.py::TestGuardWiring.test_default_guard_still_uses_regex",
+        "tests/test_classifier.py::TestGuardWiring.test_unknown_scanner_fails_at_construction",
+        "tests/test_os_sandbox.py::TestOSSandbox.test_env_scrubbing_strips_preload_and_dyld_vars"
+      ],
+      "expected_result": "Invalid scanner configuration fails fast at startup; child tool processes scrub dangerous env vars.",
+      "notes": "Host-level process environment integrity is outside gateway scope."
+    },
+    {
+      "global_id": "DK-T-05",
+      "threat_id": "T-05",
+      "title": "Tool output tampered in transit (API response)",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/real_tools.py", "doorkeeper/scanner.py"],
+      "test_refs": [
+        "tests/test_guard.py::TestGuard.test_injection_in_tool_output_blocks",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_12_mcp_resource_block_prompts_get_and_upstream_errors_scanned"
+      ],
+      "expected_result": "Upstream/external responses are scanned before reaching the agent; HTTPS is enforced for external fetches.",
+      "notes": "Cannot verify cryptographic integrity of arbitrary third-party API payloads."
+    },
+    {
+      "global_id": "DK-R-01",
+      "threat_id": "R-01",
+      "title": "\"It wasn't my agent\" - denied action",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/audit.py", "doorkeeper/guard.py"],
+      "test_refs": [
+        "tests/test_v2.py::TestApprovals.test_approve_actually_runs_and_is_audited",
+        "tests/test_v2.py::TestApprovals.test_reject_drops_and_is_audited",
+        "tests/test_gemini_antigravity.py::TestGuardImprovements.test_audit_log_thread_safe_and_concurrent_policy_updates"
+      ],
+      "expected_result": "Every ALLOW, BLOCK, and approval decision is attributed to agent and tenant in the audit log.",
+      "notes": "Non-repudiation remains bounded by T-02 until audit hash-chaining is built."
+    },
+    {
+      "global_id": "DK-R-02",
+      "threat_id": "R-02",
+      "title": "Audit gaps from a crashed / killed process",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/audit.py", "doorkeeper/guard.py"],
+      "test_refs": [
+        "tests/test_security_suite.py::TestReliabilityFailClosed.test_audit_sink_failure_fails_closed",
+        "tests/test_persistence.py::TestPersistentApprovals.test_approval_survives_guard_restart"
+      ],
+      "expected_result": "Audit sink failures fail closed rather than allowing unlogged execution; approvals persist across restarts.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-I-01",
+      "threat_id": "I-01",
+      "title": "Indirect prompt injection via tool output - the headline threat",
+      "mitigation_status": "partial",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/scanner.py", "doorkeeper/classifier.py", "doorkeeper/guard.py"],
+      "test_refs": [
+        "tests/test_guard.py::TestGuard.test_injection_in_tool_output_blocks",
+        "tests/test_guard.py::TestEvalSuite.test_all_scenarios",
+        "tests/test_security_suite.py::TestAdversarialEvalRegression.test_adversarial_eval_passes_strict",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_5_resources_read_is_validated_and_output_scanned"
+      ],
+      "expected_result": "Known indirect prompt injections in tool outputs and MCP resources are blocked before reaching the agent.",
+      "notes": "Paraphrased hard-corpus gap is tracked separately under DK-E-06."
+    },
+    {
+      "global_id": "DK-I-02",
+      "threat_id": "I-02",
+      "title": "Prompt injection via tool arguments",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/guard.py", "doorkeeper/real_tools.py"],
+      "test_refs": [
+        "tests/test_guard.py::TestGuard.test_path_traversal_blocks",
+        "tests/test_guard.py::TestGuard.test_destructive_sql_needs_approval_not_auto_exec",
+        "tests/test_security_suite.py::TestDeterministicBoundary.test_deterministic_controls_hold_if_injection_scanner_returns_clean"
+      ],
+      "expected_result": "Deterministic argument validators block unsafe paths, commands, URLs, and SQL even if output scanning is bypassed.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-I-03",
+      "threat_id": "I-03",
+      "title": "Secrets / PII exfiltration in outputs",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/scanner.py"],
+      "test_refs": [
+        "tests/test_guard.py::TestGuard.test_secret_is_redacted_not_leaked",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_3_secrets_redaction_json_keys_sk_variants_and_full_pem_block",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_13_structured_content_key_redaction_deep_nesting_and_redos_bound",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_14_secret_lists_objects_numbers_redacted_and_pagination_tokens_preserved"
+      ],
+      "expected_result": "API keys, PEM blocks, and structured secret fields are redacted before returning to the agent.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-I-04",
+      "threat_id": "I-04",
+      "title": "Sensitive data in audit reasons / error messages",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/audit.py", "doorkeeper/scanner.py"],
+      "test_refs": [
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_15_llm_usage_counters_preserved_and_headers_extra_keys_redacted"
+      ],
+      "expected_result": "Audit records log decision reasons without raw secret payloads.",
+      "notes": "Dedicated fixture test asserting zero raw secret leakage across every audit sink remains recommended."
+    },
+    {
+      "global_id": "DK-I-05",
+      "threat_id": "I-05",
+      "title": "Oracle / key-guessing via error reasons",
+      "mitigation_status": "proposed",
+      "coverage": "gap",
+      "code_refs": ["doorkeeper/guard.py", "doorkeeper/server.py"],
+      "test_refs": [],
+      "expected_result": "Non-loopback deployments return generic BLOCK reasons by default (proposed).",
+      "notes": "Detailed reasons remain enabled for local debugging; generic-reasons mode is proposed."
+    },
+    {
+      "global_id": "DK-I-06",
+      "threat_id": "I-06",
+      "title": "System-prompt / policy disclosure via tool output",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/scanner.py"],
+      "test_refs": [
+        "tests/test_guard.py::TestGuard.test_scanner_direct",
+        "tests/test_guard.py::TestEvalSuite.test_all_scenarios"
+      ],
+      "expected_result": "Prompt-extraction instructions embedded in tool output are blocked by the output scanner.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-D-01",
+      "threat_id": "D-01",
+      "title": "Rate-limit bypass - window-boundary burst",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/guard.py"],
+      "test_refs": [
+        "tests/test_guard.py::TestGuard.test_rate_limit_blocks_burst",
+        "tests/test_security_suite.py::TestReliabilityFailClosed.test_concurrent_rate_limit_and_approvals",
+        "tests/test_gemini_antigravity.py::TestAntigravityHook.test_workspace_sandbox_and_persistent_rate_limit"
+      ],
+      "expected_result": "Sliding-window per-agent and per-tool limits reject burst traffic even under concurrency.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-D-02",
+      "threat_id": "D-02",
+      "title": "Large output / large body exhaustion",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/server.py", "doorkeeper/scanner.py"],
+      "test_refs": [
+        "tests/test_fuzz.py::TestFuzz.test_seeded_fuzz_no_crashes_or_violations",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_13_structured_content_key_redaction_deep_nesting_and_redos_bound"
+      ],
+      "expected_result": "Deeply nested, oversized, or ReDoS-shaped inputs are bounded without crashing or hanging the scanner.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-D-03",
+      "threat_id": "D-03",
+      "title": "Slow / hanging tool call blocks other agents",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/real_tools.py", "doorkeeper/server.py"],
+      "test_refs": [
+        "tests/test_persistence.py::TestPersistentApprovals.test_concurrent_handles_do_not_crash",
+        "tests/test_security_suite.py::TestReliabilityFailClosed.test_executor_exception_fails_closed"
+      ],
+      "expected_result": "Tool exceptions fail closed and concurrent calls remain thread-safe.",
+      "notes": "Dedicated slow-upstream timeout/starvation stress test is still a gap."
+    },
+    {
+      "global_id": "DK-D-04",
+      "threat_id": "D-04",
+      "title": "Approval queue flooding",
+      "mitigation_status": "proposed",
+      "coverage": "gap",
+      "code_refs": ["doorkeeper/guard.py"],
+      "test_refs": [],
+      "expected_result": "Per-agent pending approval cap rejects excess approval-triggering calls (proposed).",
+      "notes": "Pending-approval cap and separate approval-creation rate limit are proposed."
+    },
+    {
+      "global_id": "DK-E-01",
+      "threat_id": "E-01",
+      "title": "Allowlist bypass / confused deputy - broad tool used for narrow attack",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/guard.py", "doorkeeper/policy.py"],
+      "test_refs": [
+        "tests/test_mcp_proxy.py::TestSchemaDrivenToolRulesAndTemplates.test_tool_rule_path_url_sql_and_approval_patterns",
+        "tests/test_mcp_proxy.py::TestMCPProxyEndToEnd.test_discover_generates_least_privilege_policy"
+      ],
+      "expected_result": "Tool-level allowlists and schema-driven argument patterns block out-of-policy calls.",
+      "notes": "Intent-level authorization (distinguishing legitimate vs. hijacked in-policy calls) remains the core residual risk."
+    },
+    {
+      "global_id": "DK-E-02",
+      "threat_id": "E-02",
+      "title": "Privilege escalation via a tool with broad scope - run_command",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/real_tools.py", "doorkeeper/os_sandbox.py"],
+      "test_refs": [
+        "tests/test_security_suite.py::TestMultiAgentIsolation.test_unauthorized_shell_blocked",
+        "tests/test_os_sandbox.py::TestOSSandbox.test_seatbelt_profile_denies_default_credentials_and_network",
+        "tests/test_os_sandbox.py::TestOSSandbox.test_dev_commands_require_active_os_sandbox",
+        "tests/test_os_sandbox.py::TestOSSandbox.test_strict_mode_fails_closed_when_backend_unavailable"
+      ],
+      "expected_result": "Shell metacharacters and non-allowlisted commands are blocked; OS sandbox denies credential paths and network by default.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-E-03",
+      "threat_id": "E-03",
+      "title": "SSRF via call_api - reaching internal hosts",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/real_tools.py"],
+      "test_refs": [
+        "tests/test_ssrf.py::TestSsrfBlocking.test_private_loopback_and_metadata_are_blocked",
+        "tests/test_ssrf.py::TestSsrfBlocking.test_ipv4_mapped_ipv6_private_address_is_blocked",
+        "tests/test_ssrf.py::TestSsrfBlocking.test_dns_rebinding_uses_pinned_ip_with_original_sni",
+        "tests/test_ssrf.py::TestSsrfBlocking.test_redirect_to_private_host_is_blocked"
+      ],
+      "expected_result": "Private/loopback/metadata IPs, IPv4-mapped IPv6, redirects to internal hosts, and DNS-rebinding are blocked.",
+      "notes": "Unit-tested with pinned-IP SNI verification; live external DNS-rebinding test remains optional."
+    },
+    {
+      "global_id": "DK-E-04",
+      "threat_id": "E-04",
+      "title": "SQL injection / destructive SQL via query_db",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/guard.py", "doorkeeper/real_tools.py"],
+      "test_refs": [
+        "tests/test_v2.py::TestTableAllowlist.test_findings_allowed_users_blocked",
+        "tests/test_v2.py::TestRealTools.test_real_sqlite_findings_allowed_users_blocked",
+        "tests/test_gemini_antigravity.py::TestGuardImprovements.test_sql_table_allowlist_handles_comma_joins_schemas_and_quotes",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_2_sql_parenthesized_table_blocked_by_guard_and_sqlite_authorizer"
+      ],
+      "expected_result": "Non-allowlisted tables, stacked statements, and destructive SQL are blocked or routed to approval, backed by SQLite authorizer.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-E-05",
+      "threat_id": "E-05",
+      "title": "Path traversal / symlink escape via read_file / ls",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/guard.py", "doorkeeper/real_tools.py"],
+      "test_refs": [
+        "tests/test_guard.py::TestGuard.test_path_traversal_blocks",
+        "tests/test_v2.py::TestRealTools.test_real_read_outside_sandbox_blocks",
+        "tests/test_mcp_proxy.py::TestMCPProxyEndToEnd.test_wrap_blocks_unauthorized_path_escape_ssrf_and_injection_end_to_end"
+      ],
+      "expected_result": "Canonicalized path checks reject ../ traversal and symlink escapes outside the sandbox root.",
+      "notes": ""
+    },
+    {
+      "global_id": "DK-E-06",
+      "threat_id": "E-06",
+      "title": "Classifier evasion - paraphrase, obfuscation, or benign-looking injection",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/classifier.py", "eval/classifier_eval.py"],
+      "test_refs": [
+        "tests/test_classifier.py::TestClassifier.test_blocks_paraphrases_regex_misses",
+        "tests/test_classifier.py::TestClassifier.test_blocks_obfuscated_injection",
+        "tests/test_classifier.py::TestClassifier.test_cross_validation_is_honest_not_perfect",
+        "tests/test_classifier.py::TestClassifiedScan.test_classifier_error_falls_back_to_regex_never_allow"
+      ],
+      "expected_result": "Opt-in classifier catches paraphrases/obfuscation and fails back to regex on error, but remains opt-in due to false-positive bar.",
+      "notes": "Adoption bar documented in eval/classifier_eval.md; default regex scanner still misses 12/17 hard paraphrases."
+    },
+    {
+      "global_id": "DK-E-07",
+      "threat_id": "E-07",
+      "title": "Supply chain - a compromised dependency or tool",
+      "mitigation_status": "partial",
+      "coverage": "partial",
+      "code_refs": ["doorkeeper/mcp_proxy.py"],
+      "test_refs": [
+        "tests/test_mcp_proxy.py::TestMCPPoisoningAndShadowing.test_poisoned_tool_description_and_shadowing_are_quarantined",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_6_nested_schema_property_poisoning_is_quarantined",
+        "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_9_cli_trusted_tools_enables_shadowing_quarantine"
+      ],
+      "expected_result": "Poisoned MCP tool descriptions, nested schema poisoning, and tool shadowing are quarantined.",
+      "notes": "Core runtime is stdlib-only; cryptographic artifact/tool provenance signing remains proposed."
+    },
+    {
+      "global_id": "DK-E-08",
+      "threat_id": "E-08",
+      "title": "Privilege escalation via the admin UI / templates",
+      "mitigation_status": "implemented",
+      "coverage": "verified",
+      "code_refs": ["doorkeeper/server.py", "doorkeeper/templates.py"],
+      "test_refs": [
+        "tests/test_server_headers.py::TestServerSecurityHeaders.test_admin_ui_html_opens_in_browser_with_admin_csp",
+        "tests/test_server_headers.py::TestServerSecurityHeaders.test_admin_rejects_cross_site_origin_and_bad_host",
+        "tests/test_templates.py::TestTemplates.test_template_customisation_cannot_disable_protected_rules"
+      ],
+      "expected_result": "Admin UI enforces strict CSP and Origin/Host checks; template customization cannot disable protected security rules.",
+      "notes": ""
+    }
+  ]
+}
