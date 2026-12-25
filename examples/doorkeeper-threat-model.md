@@ -29,11 +29,14 @@ my own, written for this project.
   with TLS and real authentication in front of it — that is stated in the
   design doc and repeated here, because the gateway's own threat model
   changes completely the moment it is reachable from a network.
-- **Date / version:** December 2026. Covers the Doorkeeper v0.3.0 code (commit `5da237d`): sliding-window
-  rate limiting, approval flow with 15-minute expiry, table allowlist,
-  tenant and key expiry, real-tools executor (`REAL_TOOLS=1`), and the
-  opt-in Naive Bayes classifier (shadow / opt-in only, regex stays the
-  default).
+- **Date / version:** December 2026. Covers **Doorkeeper v0.4.2** (release `31ec66a` + `79d5827`): sliding-window
+  rate limiting, bound single-use approval flow with 15-minute expiry, table allowlist + SQLite authorizer,
+  tenant and key expiry, real-tools executor (`REAL_TOOLS=1`) with pinned-IP SSRF client, OS sandbox
+  (`os_sandbox.py`: macOS Seatbelt & Linux seccomp-BPF blocking TCP/UDP egress), MCP proxy
+  (`mcp_proxy.py`: `resources/read`, `prompts/get`, notification drop, tool-description & nested-schema
+  poisoning / cross-server shadowing quarantine), admin CSRF Origin/Host & CSP checks, ReDoS/nesting-depth
+  bounds, 218-scenario adversarial eval suite, and the opt-in Naive Bayes classifier (shadow / opt-in only,
+  regex stays the default).
 - **Method:** data flow diagram → trust boundaries → STRIDE per element →
   mitigations → residual risk. Impact × likelihood, rated High / Medium /
   Low with the definitions in the companion
@@ -331,7 +334,7 @@ Mitigation status is **Implemented** (in code, named file), **Partial**
 | ID | Threat | Attacker / path | Impact | Likelihood | Mitigation | Residual |
 |----|--------|-----------------|--------|------------|------------|----------|
 | D-01 | Rate-limit bypass — window-boundary burst | Fixed-window limiters allow a full burst at the end of one window and another at the start of the next | M — 2× the intended volume in seconds; enough for a fast exfiltration loop | M — was a real pentest finding in V1 | **Implemented:** sliding-window limiter, per-agent-per-tool *and* per-agent-total, same limit for both (`guard.py`, `RateLimiter`) | **Low.** The V1 finding is fixed; the remaining DoS is a legitimate agent hammering at exactly its limit, which is a policy question, not a bypass |
-| D-02 | Large output / large body exhaustion | A tool returns a huge file or API response; the gateway reads it all, scans it, and holds it in memory | M — memory exhaustion, slow responses for other agents | M — `read_file` caps at 100 KB in the real executor, API responses at 100 KB, request bodies at 1 MB, but the mock executor has no size concept | **Implemented:** 100 KB caps in `real_tools.py`, 1 MB `MAX_BODY_SIZE` in `server.py`, 5-second timeouts on commands / DB / API | **Low–Medium.** Caps exist on the real paths; a mock-tool flood is bounded by the rate limiter instead |
+| D-02 | Large output / large body exhaustion | A tool returns a huge file or API response, deeply nested JSON, or ReDoS-shaped payload; the gateway reads, scans, and holds it in memory | M — memory exhaustion, CPU spike, slow responses for other agents | M — `read_file` caps at 100 KB in the real executor, API responses at 100 KB, request bodies at 1 MB | **Implemented:** 100 KB caps in `real_tools.py`, 1 MB `MAX_BODY_SIZE` in `server.py`, 5-second timeouts on commands / DB / API, deep-nesting fail-closed and ReDoS-bounded secret redaction (`scanner.py`, `test_redteam_regressions.py`) | **Low.** Real paths, nesting depth, and scanner regexes are bounded |
 | D-03 | Slow / hanging tool call blocks other agents | Single-threaded server (V1) or a slow executor call holds the gateway | M — availability | L — the server is now `ThreadingHTTPServer` and the guard takes a lock, so one slow call does not block the process, but the lock serialises decisions | **Implemented:** threaded server (`server.py`); guard `RLock` around public entry points | **Low** at this scale; **Medium** if many agents share one gateway, which is outside the local-first design |
 | D-04 | Approval queue flooding | An agent spams destructive-SQL requests, filling the pending-approvals store with entries a human must triage | M — human fatigue, real approvals buried, or an approval clicked in haste | M — every destructive request creates an approval, with no per-agent cap | **Partial:** approvals expire after 15 minutes, so the queue drains itself. **Proposed:** per-agent cap on pending approvals; rate-limit approval creation separately from tool calls | **Medium.** Expiry bounds the damage; it does not stop the fatigue |
 
@@ -339,30 +342,34 @@ Mitigation status is **Implemented** (in code, named file), **Partial**
 
 | ID | Threat | Attacker / path | Impact | Likelihood | Mitigation | Residual |
 |----|--------|-----------------|--------|------------|------------|----------|
-| E-01 | Allowlist bypass / confused deputy — a broad tool used for a narrow attack | An agent allowed `read_file` reads a sensitive file that happens to be inside the sandbox; an agent allowed `call_api` calls an allowlisted host's admin endpoint; an agent allowed `query_db` reads a table it should not see | H — the gateway authorises the *tool*, not the *intent*, and the tool is broad | H — this is the normal case, not an edge case: allowlists are per-tool, and every tool is broad | **Partial:** table allowlist (`findings` only in the demo) narrows `query_db`; endpoint must be a single segment, which blocks `../admin` path tricks (`guard.py`); sandbox root narrows `read_file`. **Proposed:** per-tool argument allowlists (which files, which endpoints, which tables per agent); tenant-scoped sandbox roots | **High.** This is the most important residual risk in the model. The gateway is good at blocking *malformed* calls and bad at judging *well-formed but wrong* calls. That judgement belongs to narrower policies, and narrower policies are the operator's job |
-| E-02 | Privilege escalation via a tool with broad scope — `run_command` | `run_command` is the most powerful tool. `ls` and `echo` are the only allowlisted commands, but a future command added to the allowlist inherits the gateway's trust | H — command execution is the highest-impact tool | M — today the allowlist is two harmless commands, and shell metacharacters are rejected | **Implemented:** allowlisted commands only, no shell (`shlex.split`, no `shell=True`), shell metacharacters rejected, `rm` / `curl` / `wget` rejected even if allowlisted, `ls` arguments sandbox-checked (`guard.py`, `real_tools.py` re-checks) | **Low** today; **High** the moment a new command is added without the same scrutiny. The risk is in the *process* of adding tools, not the current list |
-| E-03 | SSRF via `call_api` — reaching internal hosts | An allowlisted hostname resolves to a private IP, or a redirect leads to one; the gateway fetches the cloud metadata address or an internal admin page, and the response (now scanned, but still fetched) leaks internal data | H — internal network access from the gateway's position | M — hostname allowlisting alone does not bind an IP | **Implemented (real executor only):** HTTPS only, host allowlist re-checked on every redirect hop (max 3), every resolved IP must be public — private, loopback, link-local, multicast, reserved, and unspecified refused, including the cloud metadata address (`real_tools.py`) | **Medium.** The documented gap is DNS rebinding: the hostname is re-resolved per hop but the fetch uses the hostname, so a record that changes between check and connect is not pinned. A pinned client (connect to the checked IP, original hostname for TLS/SNI) is the next step. The mock executor has no SSRF surface because it never fetches |
+| E-01 | Allowlist bypass / confused deputy — a broad tool used for a narrow attack | An agent allowed `read_file` reads a sensitive file that happens to be inside the sandbox; an agent allowed `call_api` calls an allowlisted host's admin endpoint; an agent allowed `query_db` reads a table it should not see | H — the gateway authorises the *tool*, not the *intent*, and the tool is broad | H — this is the normal case, not an edge case: allowlists are per-tool, and every tool is broad | **Partial:** table allowlist (`findings` only in the demo) + SQLite authorizer narrow `query_db`; schema-driven per-tool path/URL/SQL argument rules and least-privilege discovery (`mcp_proxy.py`); sandbox root narrows `read_file`. **Proposed:** tenant-scoped sandbox roots and operator-authored narrow argument policies per deployment | **High.** This is the most important residual risk in the model. The gateway blocks *malformed* and out-of-schema calls well, but cannot judge *well-formed, in-policy intent* |
+| E-02 | Privilege escalation via a tool with broad scope — `run_command` | `run_command` is the most powerful tool. `ls` and `echo` are the only allowlisted commands, but a future command added to the allowlist inherits the gateway's trust | H — command execution is the highest-impact tool | M — today the allowlist is two harmless commands, and shell metacharacters are rejected | **Implemented:** allowlisted commands only, no shell (`shlex.split`, no `shell=True`), shell metacharacters rejected, `rm` / `curl` / `wget` rejected even if allowlisted, `ls` arguments sandbox-checked (`guard.py`, `real_tools.py`), plus OS sandbox (`os_sandbox.py`: macOS Seatbelt & Linux seccomp-BPF denying default credential paths, TCP/UDP egress, and `LD_PRELOAD`/`DYLD_*` env vars, failing closed in strict mode) | **Low** today; **Medium** if a broader command is added without maintaining strict OS-sandbox confinement |
+| E-03 | SSRF via `call_api` — reaching internal hosts | An allowlisted hostname resolves to a private IP, an IPv4-mapped IPv6 address, a redirect leads internally, or DNS rebinds between check and connect | H — internal network access from the gateway's position | M — hostname allowlisting alone does not bind an IP | **Implemented (v0.4.x, real executor):** HTTPS only, host allowlist re-checked on every redirect hop (max 3), private/loopback/link-local/metadata and IPv4-mapped IPv6 addresses blocked, and **pinned-IP client** connecting to the validated public IP while preserving original hostname for TLS/SNI (`real_tools.py`, `test_ssrf.py`) | **Low.** DNS-rebinding race is closed in code and unit-tested (`test_dns_rebinding_uses_pinned_ip_with_original_sni`); live external DNS-rebinding test remains optional |
 | E-04 | SQL injection / destructive SQL via `query_db` | A query that is a single SELECT but exfiltrates via a subquery, or a stacked query smuggled past the single-statement check | H — data theft or destruction through the database tool | M — the checks are regex and string-splitting, not a SQL parser | **Implemented:** destructive-keyword regex (DROP/DELETE/UPDATE/TRUNCATE/INSERT/ALTER/CREATE/GRANT/REVOKE/REPLACE/PRAGMA/ATTACH/DETACH/COPY/VACUUM), single-statement check, comment stripping before the check, table allowlist, and re-checking at execution time in the real executor (`guard.py`, `real_tools.py`) | **Medium.** Regex is not a parser. Quoted identifiers, CTEs, and exotic syntax are explicitly not fully handled — a query the guard cannot parse cleanly is routed to approval, or blocked if no approval path exists, which is the right fail-closed choice, but it means the allowlist logic is only as good as its parser, and the parser is simple by design |
 | E-05 | Path traversal / symlink escape via `read_file` / `ls` | Encoded `..`, double-encoded `..`, backslash separators, NUL bytes, or a symlink inside the sandbox pointing outside it | H — read of files outside the sandbox | M — the classic traversal shapes are all tried by attackers, and the eval suite includes one | **Implemented:** repeated URL-decoding (up to 3 rounds), backslash-as-separator, NUL rejection, `posixpath.normpath` canonicalisation, symlink resolution against the resolved sandbox root when the file exists (`guard.py`); the real executor re-checks with `Path.resolve()` | **Low–Medium.** The symlink check only fires when the file exists, and the mock executor does not resolve paths at all — but the mock executor also never touches the real filesystem, so the escape has nothing to escape *to* |
 | E-06 | Classifier evasion — paraphrase, obfuscation, or a benign-looking injection | An injection the regex misses *and* the classifier misses, or an attacker who learns the classifier's blind spots from its public training data | H — the headline threat, unblocked | M — the classifier is opt-in, so the default path is regex-only, and regex misses 12/17 hard injections | **Implemented:** regex scanner covers normalisation, zero-width removal, leetspeak folding, space-squashing, and one level of base64 decoding (`scanner.py`); classifier covers paraphrase and non-English variants, with hard FN 0/17 (`classifier.py`, `eval/classifier_eval.md`). **Proposed:** adopt the classifier only when it clears the bar (hard FN < 10%, hard FP < 5%, core 0/0); more benign training data in the confused contexts | **Medium.** The two scanners have complementary failure modes and no combination clears the bar. The honest statement is: paraphrased injection is the known gap, and the project measures it rather than hiding it |
-| E-07 | Supply chain — a compromised dependency or tool | A malicious package, a tampered tool binary, or a poisoned model / prompt template the agent loads | H — code execution inside the gateway's trust boundary | L — the runtime is stdlib only, so there is no package supply chain to poison; the remaining surface is the interpreter, the OS, and the operator's environment | **Implemented:** stdlib-only runtime, no model download, no network fetch at build or run (except the agent's own allowlisted APIs). **Proposed:** tool / code provenance — verify a tool or artifact's signature before an agent may use it; pin the interpreter version; record a hash of the gateway code at startup | **Low** for packages, **Medium** for provenance: Doorkeeper does not yet verify where a *tool* came from, only what it is allowed to do |
-| E-08 | Privilege escalation via the admin UI / templates | A policy template is applied that grants more than intended, or a template's "protected rules" are bypassed | M — a new agent starts with broader access than the operator meant | L — templates are starting points, and protected rules cannot be disabled through them | **Implemented:** templates cannot disable protected rules — a template only sets `Policy` fields via `policy_from_template()` (`templates.py`), and the protected rules are unconditional checks in `guard.py` / `scanner.py` / `real_tools.py`, not policy fields, so no template or policy value can turn them off; policy creation validates through `Policy.from_dict` | **Low** |
+| E-07 | Supply chain — a compromised dependency or tool | A malicious package, poisoned MCP tool description / nested JSON schema, cross-server tool shadowing, or tampered tool binary | H — code execution or prompt injection inside the gateway's trust boundary | L — the runtime is stdlib only, so there is no package supply chain to poison; MCP server definitions are the active surface | **Implemented:** stdlib-only runtime, no model download; MCP proxy quarantines poisoned tool descriptions, nested schema property poisoning, and cross-server tool shadowing (`mcp_proxy.py`, `test_mcp_proxy.py`, `test_redteam_regressions.py`). **Proposed:** cryptographic tool / artifact provenance signing and startup gateway code hash | **Low** for packages, **Medium** for cryptographic provenance: MCP definitions are scanned and quarantined, but Doorkeeper does not yet verify cryptographic signatures on upstream tool artifacts |
+| E-08 | Privilege escalation via the admin UI / templates | Cross-site request forgery against `/admin`, XSS in the admin UI, or a policy template disabling protected rules | M — unauthorized policy changes or broader agent access than intended | L — admin requires `X-Admin-Key`, strict Origin/Host checks, and templates cannot weaken protected checks | **Implemented:** admin data endpoints require `X-Admin-Key` even on localhost, reject cross-site `Origin` and bad `Host` headers, and serve strict CSP (`server.py`, `test_server_headers.py`); `policy_from_template()` (`templates.py`) cannot disable unconditional checks in `guard.py` / `scanner.py` / `real_tools.py` | **Low** |
 
-### Top risks (ranked)
+### Top risks (ranked as of v0.4.2)
 
 1. **E-01 — Confused deputy / broad tools (High residual).** The gateway
-   authorises tools, not intent. Narrower per-argument policies are the
-   fix, and they are operator work, not gateway code.
+   authorises tools and schema patterns, not *intent*. Narrower operator
+   policies per deployment are the fix.
 2. **T-02 — Audit log tampering (High residual).** The log is a plain
    file on the same host. Hash-chaining or remote shipping is the fix.
 3. **I-01 / E-06 — Paraphrased indirect injection (Medium residual).**
    Regex misses 12/17 hard cases; the classifier fixes the misses but
    adds false positives. This is a measured gap, not a hidden one.
-4. **E-03 — SSRF / DNS rebinding (Medium residual).** The real executor's
-   SSRF checks are strong except for the check-to-connect race.
-5. **I-03 — Secrets in legitimate output (Medium residual).** Redaction
-   is pattern-based; unusual formats slip through, and the value was
-   already read by the time it is redacted.
+4. **D-04 — Approval queue flooding (Medium residual).** Approvals expire
+   after 15 minutes, but there is no per-agent cap on pending approvals.
+5. **I-03 / I-04 — Secrets in legitimate output & audit fixtures (Medium residual).**
+   Structured/PEM/Bearer redaction is implemented and regression-tested,
+   but pattern-based redaction can still miss novel formats.
+
+*(Note: **E-03 SSRF / DNS rebinding**, ranked #4 in the v0.3.0 review, was
+closed in v0.4.x via the pinned-IP client with original SNI in `real_tools.py`
+and moved to Low residual.)*
 
 ### Attack tree: E-01, the confused deputy
 
@@ -465,8 +472,8 @@ Doorkeeper outside local-dev (`0.0.0.0` / multi-tenant production):
 | E-01 Confused deputy | Mitigate | All data in agent's tool scope | **Prod blocker** | Per-argument allowlists (**Proposed**) | **Proposed:** test that reads a sensitive in-sandbox file and a non-allowlisted endpoint, and expects `BLOCK`. |
 | T-02 Audit log tampering | Mitigate | All forensic evidence on host | **Prod blocker** | Hash-chained log + remote shipping (**Proposed**) | **Proposed:** test that edits one audit entry and expects chain verification to fail. |
 | I-01 / E-06 Paraphrased injection | Mitigate + Accept residual | Single agent session | **Post-launch** (classifier bar) | Regex scanner (**Implemented**); classifier (**Partial**, shadow/opt-in) | **Implemented:** `eval/scenarios.json`, `eval/scanner_eval.py`, `eval/classifier_eval.md` — regex 100% core, 51.7% hard accuracy (5/17 hard injections detected). |
-| E-03 SSRF / DNS rebinding | Eliminate | Cloud metadata / internal VPC | **Prod blocker** (when `REAL_TOOLS=1`) | Hop re-validation, public-IP-only (**Implemented**); pinned client (**Proposed**) | **Implemented:** unit tests of SSRF checks (not live-tested). **Proposed:** live test against a rebinding DNS name. |
-| I-03 Secrets in output | Mitigate | Secrets in tool responses | **Prod blocker** | Pattern redaction (**Implemented**) | **Proposed:** test feeding a known secret fixture through the gateway and asserting neither audit log nor agent response contains it. |
+| E-03 SSRF / DNS rebinding | Eliminate | Cloud metadata / internal VPC | **Verified (v0.4.x)** | Hop re-validation, IPv4-mapped IPv6 block, pinned-IP client with original SNI (**Implemented**) | **Implemented:** `tests/test_ssrf.py` (including `test_dns_rebinding_uses_pinned_ip_with_original_sni`, `test_redirect_to_private_host_is_blocked`). **Optional:** live external DNS-rebinding test. |
+| I-03 Secrets in output | Mitigate | Secrets in tool responses | **Verified (v0.4.x)** | Pattern + structured-key + PEM/Bearer redaction (**Implemented**) | **Implemented:** `tests/test_guard.py::TestGuard.test_secret_is_redacted_not_leaked` and `tests/test_redteam_regressions.py` (`test_3_*`, `test_13_*`, `test_14_*`, `test_15_*`). |
 
 ### Threat-to-test traceability & verification coverage
 
@@ -562,38 +569,43 @@ claimed the allowlist was the mitigation; the second draft names the
 race explicitly and proposes a pinned client. Naming the residual
 risk is the point.
 
-## 7. Proposed mitigations (not yet built)
+## 7. Proposed mitigations (remaining after v0.4.2)
 
-In priority order. Each is a real change, not a restatement of an
-existing control.
+In priority order. Items marked **Implemented in v0.4.x** were proposed in
+the v0.3.0 review and have since been built and regression-tested:
 
 1. **Audit integrity** — hash-chained log entries (each record commits
    to the previous record's hash) plus optional remote shipping.
-   Closes T-02, the highest-residual tamper risk.
-2. **Narrower policies** — per-tool argument allowlists: which files an
-   agent may read, which endpoints it may call, which tables it may
-   query, per agent. Closes the intent gap in E-01.
+   Closes T-02, the highest-residual tamper risk. *(Still proposed.)*
+2. **Narrower policies** — per-tool argument allowlists and least-privilege
+   discovery. *(**Implemented in v0.4.x** via schema-driven rules in
+   `mcp_proxy.py`; tenant-scoped sandbox roots and operator policy tuning
+   remain ongoing.)*
 3. **Scoped, expiring agent identity** — short-lived tokens bound to a
    tenant and a tool set, issued by the gateway, instead of static
-   bearer keys. Closes S-01 / S-03.
+   bearer keys. Closes S-01 / S-03. *(Partial: `expires_at` exists;
+   short-lived minted tokens remain proposed.)*
 4. **Classifier adoption work** — more benign training data in the
    confused contexts (system status lines, password-policy
    documentation), written fresh and never copied from eval
    sentences; a larger held-out eval set; re-run the adoption bar.
-   Closes I-01 / E-06 properly, instead of by assertion.
+   Closes I-01 / E-06 properly, instead of by assertion. *(Still proposed.)*
 5. **Pinned SSRF client** — connect to the checked IP with the
    original hostname for TLS/SNI, closing the DNS-rebinding race
-   in E-03.
+   in E-03. *(**Implemented in v0.4.x** in `real_tools.py`, verified by
+   `tests/test_ssrf.py::TestSsrfBlocking.test_dns_rebinding_uses_pinned_ip_with_original_sni`.)*
 6. **Approval hygiene** — per-agent cap on pending approvals, and a
-   separate rate limit for approval creation. Closes D-04.
+   separate rate limit for approval creation. Closes D-04. *(Still proposed.)*
 7. **Policy-change auditing** — every policy create / update / delete
-   writes an audit record, so a quiet widening (T-01) is visible.
-8. **Tool provenance** — verify a tool or artifact's signature before
-   an agent may use it. Closes the provenance half of E-07.
+   writes an audit record, so a quiet widening (T-01) is visible. *(Still proposed.)*
+8. **Tool provenance** — verify a tool or artifact's cryptographic
+   signature before an agent may use it. Closes the provenance half of E-07
+   (MCP tool-description poisoning and shadowing quarantine are now
+   **Implemented in v0.4.x**).
 9. **Generic BLOCK reasons by default on non-loopback** — closes the
-   oracle gap in I-05 without breaking local debugging.
+   oracle gap in I-05 without breaking local debugging. *(Still proposed.)*
 
-## 8. How to use this document in an interview
+## 8. Appendix: Using this document in a design interview
 
 - **Lead with the ordering:** "The scan happens after execution and
   before the agent sees the output. That is the whole product."
@@ -611,11 +623,11 @@ existing control.
 
 | Field | Value |
 |-------|-------|
-| Date / version | December 2026 — covers the Doorkeeper v0.3.0 code (commit `5da237d`) |
+| Date / version | December 2026 — covers Doorkeeper **v0.4.2** (release `31ec66a` + `79d5827`) |
 | Model owner | juan (author of Doorkeeper) |
-| Reviewer | None yet — this model is unreviewed. A second reader is the next validation step. |
-| Accepted risks | None formally accepted. The top five risks are open, not accepted. |
-| Known gaps in this review | SVG DFDs (`images/doorkeeper-request-path.svg`, `images/doorkeeper-control-path.svg`) were rendered and visually checked; SSRF protections are unit-tested, not live-tested; classifier eval numbers were re-run Dec 2026 against Doorkeeper @ `5da237d` and match `eval/classifier_eval.md`. |
+| Reviewer | Self-reviewed + external LLM peer review (Dec 2026); human second-reader sign-off is the next validation step. |
+| Accepted risks | None formally accepted. Open residual risks (E-01, T-02, I-01/E-06, D-04) are tracked in `traceability/doorkeeper.json`. |
+| Known gaps in this review | SVG DFDs (`images/doorkeeper-request-path.svg`, `images/doorkeeper-control-path.svg`) were rendered and visually checked; pinned-IP SSRF is unit-tested (`test_ssrf.py`) rather than live-tested against an external rebinding host; 74 test references in `traceability/doorkeeper.json` verified via AST against Doorkeeper v0.4.2. |
 
 ## 10. Sources
 
