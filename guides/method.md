@@ -218,9 +218,10 @@ until it is answered.
 | `guides/risk-rating-guide.md` | Impact × likelihood definitions and the risk matrix |
 | `guides/data-classification.md` | Data classes, authorized locations, CIA objectives (NIST SP 800-154) |
 | `guides/review-and-validation.md` | Question 4: validation checklist, verification methods, sign-off, freshness |
-| `guides/llm-agent-checklist.md` | Checklist specific to LLM-agent systems |
+| `guides/llm-agent-checklist.md` | Agentic AI threat modeling guide & checklist (OWASP LLM/Agentic Top 10 + MITRE ATLAS) |
 | `examples/file-sharing-service.md` | A complete mini threat model of a generic system, worked end to end |
 | `examples/doorkeeper-threat-model.md` | A full threat model of a real project, worked end to end |
+| `examples/traceability/doorkeeper.json` | Machine-readable threat-to-test traceability manifest for Doorkeeper |
 | `examples/beyond-corp.md` | Zero-trust enterprise access worked example (Access Proxy & device trust) |
 | `examples/online-banking-service.md` | Digital banking & funds transfer worked example |
 | `examples/healthcare-patient-portal.md` | Healthcare patient portal & EHR worked example |
@@ -229,6 +230,8 @@ until it is answered.
 | `templates/stride-table.md` | Blank STRIDE table template |
 | `templates/attackers-and-abuse-cases.md` | Attacker personas and abuse-case template |
 | `templates/risk-register.md` | Blank risk register — tracking threats after the model is done |
+| `templates/traceability-matrix.md` | Threat-to-test traceability matrix & JSON manifest template |
+| `scripts/validate_models.py` | Zero-dependency validator for links, SVGs, STRIDE tables, and traceability |
 
 ## A worked example first
 

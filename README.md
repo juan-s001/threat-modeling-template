@@ -31,17 +31,20 @@ The full method, with rules that keep the table useful, is in
 | `guides/risk-rating-guide.md` | Impact × likelihood definitions and the risk matrix |
 | `guides/data-classification.md` | Data classes, authorized locations, CIA objectives (NIST SP 800-154) |
 | `guides/review-and-validation.md` | Question 4: validation checklist, verification methods, sign-off, freshness |
-| `guides/llm-agent-checklist.md` | Checklist specific to LLM-agent systems |
+| `guides/llm-agent-checklist.md` | Agentic AI threat modeling guide & checklist (OWASP LLM/Agentic Top 10 + MITRE ATLAS) |
 | `templates/dfd-mermaid.md` | Blank DFD template (Mermaid) |
 | `templates/stride-table.md` | Blank STRIDE table template |
 | `templates/attackers-and-abuse-cases.md` | Attacker personas and abuse-case template |
 | `templates/risk-register.md` | Blank risk register — tracking threats after the model is done |
+| `templates/traceability-matrix.md` | Threat-to-test traceability matrix & JSON manifest template |
 | `examples/file-sharing-service.md` | A complete mini threat model of a generic system, worked end to end |
 | `examples/doorkeeper-threat-model.md` | A full threat model of a real project — Doorkeeper, a policy gateway for AI agent tool use |
+| `examples/traceability/doorkeeper.json` | Machine-readable threat-to-test traceability manifest for all 29 Doorkeeper threats |
 | `examples/beyond-corp.md` | Zero-trust enterprise access (Access Proxy, device trust tier, mTLS, FIDO2) |
 | `examples/online-banking-service.md` | Digital banking & funds transfer service (fraud scoring, double-entry ledger, payment rails) |
 | `examples/healthcare-patient-portal.md` | Integrated healthcare patient portal & EHR service (PHI, Break-the-Glass, FHIR/HL7) |
 | `examples/images/` | Custom SVG data flow diagrams embedded in each worked example |
+| `scripts/validate_models.py` | Zero-dependency validator for links, SVG safety, STRIDE integrity, and traceability coverage |
 
 ## Worked examples
 
@@ -75,7 +78,21 @@ risks, 9 proposed mitigations, and a second-pass review section with
 2. Draw the DFD first and mark trust boundaries explicitly.
 3. Name assets, attackers, and assumptions before listing threats. Classify the assets and name concrete personas.
 4. Run STRIDE per component, one letter at a time. Tie each threat to a flow, an attacker, and an asset.
-5. Finish by naming the top residual risks and noting anything you would revise on a second pass.
+5. Finish by naming the top residual risks, mapping threats to executable tests (`templates/traceability-matrix.md`), and noting anything you would revise on a second pass.
+
+## Automated validation
+
+Run the zero-dependency validator locally (also enforced via GitHub Actions in `.github/workflows/validate.yml`):
+
+```sh
+python3 scripts/validate_models.py
+```
+
+To also cross-check every `tests/test_*.py::...` reference in `examples/traceability/doorkeeper.json` against a local checkout of Doorkeeper:
+
+```sh
+python3 scripts/validate_models.py --doorkeeper-path ../Doorkeeper
+```
 
 ## What this template is not
 
