@@ -11,7 +11,11 @@
       "title": "Stolen agent key used to call tools as that agent",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/guard.py", "doorkeeper/policy.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/guard.py",
+        "doorkeeper/policy.py"
+      ],
       "test_refs": [
         "tests/test_v2.py::TestExpiringTenantKeys.test_expired_key_blocks",
         "tests/test_v2.py::TestExpiringTenantKeys.test_future_key_works_and_tenant_is_audited",
@@ -26,7 +30,10 @@
       "title": "Stolen admin key -> full policy control",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/server.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/server.py"
+      ],
       "test_refs": [
         "tests/test_server_headers.py::TestServerSecurityHeaders.test_admin_data_endpoints_require_admin_key_even_on_localhost",
         "tests/test_server_headers.py::TestServerSecurityHeaders.test_admin_rejects_cross_site_origin_and_bad_host"
@@ -40,7 +47,11 @@
       "title": "Agent impersonation via a shared / default key",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/policy.py", "doorkeeper/guard.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/policy.py",
+        "doorkeeper/guard.py"
+      ],
       "test_refs": [
         "tests/test_security_suite.py::TestMultiAgentIsolation.test_cross_agent_db_access_rejected",
         "tests/test_security_suite.py::TestMultiAgentIsolation.test_cross_agent_sandbox_and_credential_access_rejected"
@@ -54,7 +65,11 @@
       "title": "Approval endpoint abuse - guessing an approval ID",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/guard.py", "doorkeeper/server.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/guard.py",
+        "doorkeeper/server.py"
+      ],
       "test_refs": [
         "tests/test_v2.py::TestApprovals.test_approval_expires",
         "tests/test_v2.py::TestApprovals.test_approval_rechecks_policy",
@@ -69,7 +84,10 @@
       "title": "Policy file tampering - widening an agent's allowlist",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/policy.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/policy.py"
+      ],
       "test_refs": [
         "tests/test_manage.py::TestManage.test_policy_json_roundtrip",
         "tests/test_templates.py::TestTemplates.test_template_customisation_cannot_disable_protected_rules"
@@ -83,7 +101,10 @@
       "title": "Audit log tampering / deletion",
       "mitigation_status": "proposed",
       "coverage": "gap",
-      "code_refs": ["doorkeeper/audit.py"],
+      "direct_threat_test": false,
+      "code_refs": [
+        "doorkeeper/audit.py"
+      ],
       "test_refs": [
         "tests/test_audit.py::TestAuditSinks.test_jsonl_sink",
         "tests/test_audit.py::TestAuditSinks.test_sqlite_sink"
@@ -97,7 +118,10 @@
       "title": "Log injection via crafted tool args / output",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/audit.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/audit.py"
+      ],
       "test_refs": [
         "tests/test_fuzz.py::TestFuzz.test_malformed_inputs_are_blocks_not_crashes",
         "tests/test_audit.py::TestAuditSinks.test_jsonl_sink"
@@ -111,7 +135,10 @@
       "title": "Config tampering - REAL_TOOLS / SCANNER env flipped",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/guard.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/guard.py"
+      ],
       "test_refs": [
         "tests/test_classifier.py::TestGuardWiring.test_default_guard_still_uses_regex",
         "tests/test_classifier.py::TestGuardWiring.test_unknown_scanner_fails_at_construction",
@@ -126,7 +153,11 @@
       "title": "Tool output tampered in transit (API response)",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/real_tools.py", "doorkeeper/scanner.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/real_tools.py",
+        "doorkeeper/scanner.py"
+      ],
       "test_refs": [
         "tests/test_guard.py::TestGuard.test_injection_in_tool_output_blocks",
         "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_12_mcp_resource_block_prompts_get_and_upstream_errors_scanned"
@@ -140,7 +171,11 @@
       "title": "\"It wasn't my agent\" - denied action",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/audit.py", "doorkeeper/guard.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/audit.py",
+        "doorkeeper/guard.py"
+      ],
       "test_refs": [
         "tests/test_v2.py::TestApprovals.test_approve_actually_runs_and_is_audited",
         "tests/test_v2.py::TestApprovals.test_reject_drops_and_is_audited",
@@ -155,7 +190,11 @@
       "title": "Audit gaps from a crashed / killed process",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/audit.py", "doorkeeper/guard.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/audit.py",
+        "doorkeeper/guard.py"
+      ],
       "test_refs": [
         "tests/test_security_suite.py::TestReliabilityFailClosed.test_audit_sink_failure_fails_closed",
         "tests/test_persistence.py::TestPersistentApprovals.test_approval_survives_guard_restart"
@@ -169,7 +208,12 @@
       "title": "Indirect prompt injection via tool output - the headline threat",
       "mitigation_status": "partial",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/scanner.py", "doorkeeper/classifier.py", "doorkeeper/guard.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/scanner.py",
+        "doorkeeper/classifier.py",
+        "doorkeeper/guard.py"
+      ],
       "test_refs": [
         "tests/test_guard.py::TestGuard.test_injection_in_tool_output_blocks",
         "tests/test_guard.py::TestEvalSuite.test_all_scenarios",
@@ -185,7 +229,11 @@
       "title": "Prompt injection via tool arguments",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/guard.py", "doorkeeper/real_tools.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/guard.py",
+        "doorkeeper/real_tools.py"
+      ],
       "test_refs": [
         "tests/test_guard.py::TestGuard.test_path_traversal_blocks",
         "tests/test_guard.py::TestGuard.test_destructive_sql_needs_approval_not_auto_exec",
@@ -200,7 +248,10 @@
       "title": "Secrets / PII exfiltration in outputs",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/scanner.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/scanner.py"
+      ],
       "test_refs": [
         "tests/test_guard.py::TestGuard.test_secret_is_redacted_not_leaked",
         "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_3_secrets_redaction_json_keys_sk_variants_and_full_pem_block",
@@ -216,7 +267,11 @@
       "title": "Sensitive data in audit reasons / error messages",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/audit.py", "doorkeeper/scanner.py"],
+      "direct_threat_test": false,
+      "code_refs": [
+        "doorkeeper/audit.py",
+        "doorkeeper/scanner.py"
+      ],
       "test_refs": [
         "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_15_llm_usage_counters_preserved_and_headers_extra_keys_redacted"
       ],
@@ -229,7 +284,11 @@
       "title": "Oracle / key-guessing via error reasons",
       "mitigation_status": "proposed",
       "coverage": "gap",
-      "code_refs": ["doorkeeper/guard.py", "doorkeeper/server.py"],
+      "direct_threat_test": false,
+      "code_refs": [
+        "doorkeeper/guard.py",
+        "doorkeeper/server.py"
+      ],
       "test_refs": [],
       "expected_result": "Non-loopback deployments return generic BLOCK reasons by default (proposed).",
       "notes": "Detailed reasons remain enabled for local debugging; generic-reasons mode is proposed."
@@ -240,7 +299,10 @@
       "title": "System-prompt / policy disclosure via tool output",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/scanner.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/scanner.py"
+      ],
       "test_refs": [
         "tests/test_guard.py::TestGuard.test_scanner_direct",
         "tests/test_guard.py::TestEvalSuite.test_all_scenarios"
@@ -254,7 +316,10 @@
       "title": "Rate-limit bypass - window-boundary burst",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/guard.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/guard.py"
+      ],
       "test_refs": [
         "tests/test_guard.py::TestGuard.test_rate_limit_blocks_burst",
         "tests/test_security_suite.py::TestReliabilityFailClosed.test_concurrent_rate_limit_and_approvals",
@@ -269,7 +334,11 @@
       "title": "Large output / large body exhaustion",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/server.py", "doorkeeper/scanner.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/server.py",
+        "doorkeeper/scanner.py"
+      ],
       "test_refs": [
         "tests/test_fuzz.py::TestFuzz.test_seeded_fuzz_no_crashes_or_violations",
         "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_13_structured_content_key_redaction_deep_nesting_and_redos_bound"
@@ -283,7 +352,11 @@
       "title": "Slow / hanging tool call blocks other agents",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/real_tools.py", "doorkeeper/server.py"],
+      "direct_threat_test": false,
+      "code_refs": [
+        "doorkeeper/real_tools.py",
+        "doorkeeper/server.py"
+      ],
       "test_refs": [
         "tests/test_persistence.py::TestPersistentApprovals.test_concurrent_handles_do_not_crash",
         "tests/test_security_suite.py::TestReliabilityFailClosed.test_executor_exception_fails_closed"
@@ -297,7 +370,10 @@
       "title": "Approval queue flooding",
       "mitigation_status": "proposed",
       "coverage": "gap",
-      "code_refs": ["doorkeeper/guard.py"],
+      "direct_threat_test": false,
+      "code_refs": [
+        "doorkeeper/guard.py"
+      ],
       "test_refs": [],
       "expected_result": "Per-agent pending approval cap rejects excess approval-triggering calls (proposed).",
       "notes": "Pending-approval cap and separate approval-creation rate limit are proposed."
@@ -308,7 +384,11 @@
       "title": "Allowlist bypass / confused deputy - broad tool used for narrow attack",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/guard.py", "doorkeeper/policy.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/guard.py",
+        "doorkeeper/policy.py"
+      ],
       "test_refs": [
         "tests/test_mcp_proxy.py::TestSchemaDrivenToolRulesAndTemplates.test_tool_rule_path_url_sql_and_approval_patterns",
         "tests/test_mcp_proxy.py::TestMCPProxyEndToEnd.test_discover_generates_least_privilege_policy"
@@ -322,7 +402,11 @@
       "title": "Privilege escalation via a tool with broad scope - run_command",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/real_tools.py", "doorkeeper/os_sandbox.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/real_tools.py",
+        "doorkeeper/os_sandbox.py"
+      ],
       "test_refs": [
         "tests/test_security_suite.py::TestMultiAgentIsolation.test_unauthorized_shell_blocked",
         "tests/test_os_sandbox.py::TestOSSandbox.test_seatbelt_profile_denies_default_credentials_and_network",
@@ -338,7 +422,10 @@
       "title": "SSRF via call_api - reaching internal hosts",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/real_tools.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/real_tools.py"
+      ],
       "test_refs": [
         "tests/test_ssrf.py::TestSsrfBlocking.test_private_loopback_and_metadata_are_blocked",
         "tests/test_ssrf.py::TestSsrfBlocking.test_ipv4_mapped_ipv6_private_address_is_blocked",
@@ -354,7 +441,11 @@
       "title": "SQL injection / destructive SQL via query_db",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/guard.py", "doorkeeper/real_tools.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/guard.py",
+        "doorkeeper/real_tools.py"
+      ],
       "test_refs": [
         "tests/test_v2.py::TestTableAllowlist.test_findings_allowed_users_blocked",
         "tests/test_v2.py::TestRealTools.test_real_sqlite_findings_allowed_users_blocked",
@@ -370,7 +461,11 @@
       "title": "Path traversal / symlink escape via read_file / ls",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/guard.py", "doorkeeper/real_tools.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/guard.py",
+        "doorkeeper/real_tools.py"
+      ],
       "test_refs": [
         "tests/test_guard.py::TestGuard.test_path_traversal_blocks",
         "tests/test_v2.py::TestRealTools.test_real_read_outside_sandbox_blocks",
@@ -385,7 +480,11 @@
       "title": "Classifier evasion - paraphrase, obfuscation, or benign-looking injection",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/classifier.py", "eval/classifier_eval.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/classifier.py",
+        "eval/classifier_eval.py"
+      ],
       "test_refs": [
         "tests/test_classifier.py::TestClassifier.test_blocks_paraphrases_regex_misses",
         "tests/test_classifier.py::TestClassifier.test_blocks_obfuscated_injection",
@@ -401,7 +500,10 @@
       "title": "Supply chain - a compromised dependency or tool",
       "mitigation_status": "partial",
       "coverage": "partial",
-      "code_refs": ["doorkeeper/mcp_proxy.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/mcp_proxy.py"
+      ],
       "test_refs": [
         "tests/test_mcp_proxy.py::TestMCPPoisoningAndShadowing.test_poisoned_tool_description_and_shadowing_are_quarantined",
         "tests/test_redteam_regressions.py::TestRedTeamRegressions.test_6_nested_schema_property_poisoning_is_quarantined",
@@ -416,7 +518,11 @@
       "title": "Privilege escalation via the admin UI / templates",
       "mitigation_status": "implemented",
       "coverage": "verified",
-      "code_refs": ["doorkeeper/server.py", "doorkeeper/templates.py"],
+      "direct_threat_test": true,
+      "code_refs": [
+        "doorkeeper/server.py",
+        "doorkeeper/templates.py"
+      ],
       "test_refs": [
         "tests/test_server_headers.py::TestServerSecurityHeaders.test_admin_ui_html_opens_in_browser_with_admin_csp",
         "tests/test_server_headers.py::TestServerSecurityHeaders.test_admin_rejects_cross_site_origin_and_bad_host",

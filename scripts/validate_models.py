@@ -233,6 +233,10 @@ def check_traceability(
                 errors.append(f"{rel} ({gid}): invalid mitigation_status '{mit}'")
             if cov == "verified" and not entry.get("test_refs"):
                 errors.append(f"{rel} ({gid}): marked verified but has empty test_refs")
+            if "direct_threat_test" not in entry or not isinstance(entry["direct_threat_test"], bool):
+                errors.append(f"{rel} ({gid}): missing boolean 'direct_threat_test'")
+            elif cov == "verified" and not entry["direct_threat_test"]:
+                errors.append(f"{rel} ({gid}): marked verified but direct_threat_test is false")
 
             counts[cov] += 1
 

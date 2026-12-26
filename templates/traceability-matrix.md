@@ -40,6 +40,7 @@ deleted.
       "title": "Short threat title",
       "mitigation_status": "implemented",
       "coverage": "verified",
+      "direct_threat_test": true,
       "code_refs": ["src/auth.py"],
       "test_refs": [
         "tests/test_auth.py::TestAuth.test_expired_token_blocks"
@@ -61,5 +62,9 @@ Track coverage honestly — never inflate it by marking `Proposed` controls as
 - **Open verification gaps** = `count(coverage == "gap") / total_threats`
 
 Run `python3 scripts/validate_models.py` (optionally with
-`--doorkeeper-path /path/to/repo`) to verify every referenced test function
-still exists.
+`--doorkeeper-path /path/to/repo`) to check **reference integrity** (that
+every referenced test function exists). Pair that with running the target
+repo's actual test/eval suite (`pytest`, `unittest`, adversarial evals) to
+prove **runtime enforcement**. Set `direct_threat_test: true` only when at
+least one linked test directly exercises the attack or negative boundary
+(not merely a happy-path smoke test).

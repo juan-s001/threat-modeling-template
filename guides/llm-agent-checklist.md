@@ -57,7 +57,7 @@ technique ID, say so rather than forcing a mapping.)
 | 7 | **Data & secret exfiltration** | Agent reads secrets/PII from one tool and leaks them to an external URL, markdown image tag, email, or log sink | LLM02: Sensitive Info Disclosure | `AML.T0057` LLM Data Leakage |
 | 8 | **Insecure output handling** | Unsanitized model output flows directly into `eval()`, shell commands, SQL, or HTML rendered in a user's browser (stored/reflected XSS) | LLM05: Improper Output Handling | — (CWE-74 / CWE-79 / CWE-89) |
 | 9 | **Cross-agent compromise** | One compromised low-privilege agent sends a crafted message or shared-state update that hijacks a privileged peer agent | Agentic Inter-Agent Communication Abuse | `AML.T0051.001` (multi-hop) / ATT&CK `T1698` |
-| 10 | **Identity, authz & tool provenance** | Agents share static credentials, act with user's full ambient privilege, or load unverified/shadowed MCP tool definitions with poisoned descriptions | LLM03: Supply Chain / Agentic Identity Abuse | `AML.T0010` ML Supply Chain / ATT&CK `T1078` |
+| 10 | **Identity, authz & tool provenance** | Agents share static credentials, act with user's full ambient privilege, or load unverified/shadowed MCP tool definitions with poisoned descriptions | LLM03: Supply Chain / Agentic Identity Abuse | `AML.T0010.005` AI Supply Chain Compromise: AI Agent Tool / ATT&CK `T1078` |
 
 ---
 
